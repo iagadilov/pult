@@ -81,3 +81,6 @@ copy the file first if you care about them. `~/.session-pult/health.json` shows 
 - New logic has a test.
 - A change you can see has a before and after picture from `--snapshot`.
 - One pull request does one thing.
+
+Checks on your first pull request start after a maintainer approves them. If a check fails with
+"The job was not acquired by Runner", GitHub had no free Mac: it is not your code, and a maintainer will restart it.

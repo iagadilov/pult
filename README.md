@@ -69,8 +69,8 @@ It only reads these files and never writes to them:
 - `~/.claude/projects/*/<id>.jsonl`, for the text of the question
 - `~/Library/Application Support/Claude/claude-code-sessions/`
 
-When you click a terminal session, Pult reads one variable, `WARP_FOCUS_URL`, from the environment of that process
-to find its Warp tab. It does not look there at any other time,
+When you click a terminal session, Pult asks macOS for the environment of that process, keeps one variable,
+`WARP_FOCUS_URL`, to find its Warp tab, and drops the rest without saving it. It does not look there at any other time,
 unless you create `~/.session-pult/debug` yourself: then every poll does it, to fill the troubleshooting file.
 For Terminal and iTerm2 macOS asks once whether Pult may control the terminal.
 Your goals, marks and time log live in `~/.session-pult/`, next to `health.json`, a small status file for troubleshooting.
