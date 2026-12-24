@@ -28,7 +28,8 @@ Pult is an independent project. It is not made or endorsed by Anthropic.
 Needs a Mac with Xcode or Command Line Tools, and Claude Code.
 
 Built and used on macOS 26 with Xcode 27. The code targets macOS 14 and falls back to a plain blur
-where system glass is missing, but nobody has run it on macOS 14 or 15 yet. Reports are welcome.
+where system glass is missing. On macOS 15 it builds, passes the tests and draws every view on GitHub's machines,
+but nobody has used it there day to day. macOS 14 is untested. Reports are welcome.
 
 ```bash
 git clone https://github.com/iagadilov/pult.git
