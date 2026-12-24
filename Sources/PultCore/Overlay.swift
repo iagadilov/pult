@@ -1,44 +1,44 @@
 import Foundation
 
-/// Правило «папка → цель»: если путь сессии содержит строку, сессия относится к цели.
+/// A "folder → goal" rule: if the session path contains the string, the session belongs to the goal.
 public struct FolderRule: Codable, Equatable {
     public var contains: String
     public var goal: String
     public init(contains: String, goal: String) { self.contains = contains; self.goal = goal }
 }
 
-/// Свои пометки пульта поверх сессий. Живут в `~/.session-pult/state.json`.
-/// В файлы приложения Claude ничего не пишется.
+/// Pult's own marks on top of sessions. They live in `~/.session-pult/state.json`.
+/// Nothing is ever written to the files of the Claude app.
 public struct Overlay: Codable, Equatable {
     public var focusId: String?
-    public var later: [String: Date] = [:]       // сессия → до какого времени спрятана
-    public var closed: [String: Date] = [:]      // сессия → когда помечена закрытой
-    public var goalOf: [String: String] = [:]    // сессия → цель, заданная руками
+    public var later: [String: Date] = [:]       // session → hidden until
+    public var closed: [String: Date] = [:]      // session → when it was marked done
+    public var goalOf: [String: String] = [:]    // session → goal set by hand
     public var goals: [String] = Overlay.defaultGoals
-    public var goalsDone: [String: Date] = [:]   // цель → когда закрыта (галочка на самой цели)
-    public var goalColor: [String: Int] = [:]    // цель → номер цвета; не меняется при удалении соседей
-    public var tasks: [GoalTask] = []            // задачи внутри целей
+    public var goalsDone: [String: Date] = [:]   // goal → when it was marked done (the checkbox on the goal itself)
+    public var goalColor: [String: Int] = [:]    // goal → color number; does not change when neighbors are deleted
+    public var tasks: [GoalTask] = []            // tasks inside goals
     public var folderRules: [FolderRule] = []
     public var waitingLimit = 5
     public var workingLimit = 4
     public var quietUntil: Date?
-    public var goalFocus: GoalFocus?       // какую цель держим сейчас
+    public var goalFocus: GoalFocus?       // the goal held right now
     public var language = Lang.auto
-    public var hoverExpand = true          // раскрывать при наведении на чёлку
-    public var glass = true                // раскрытая панель из стекла, иначе чёрная
+    public var hoverExpand = true          // open when hovering over the notch
+    public var glass = true                // the open panel is glass, otherwise black
     public var mirrorExternal = false
-    public var announced: [String: Date] = [:]   // о каком ожидании уже сообщали
-    public var reminded: [String: Date] = [:]    // о каком ожидании уже напоминали
+    public var announced: [String: Date] = [:]   // waits that were already announced
+    public var reminded: [String: Date] = [:]    // waits that already got a reminder
 
-    /// Новый человек начинает с пустого списка: чужие цели ему ни к чему.
+    /// A new person starts with an empty list.
     public static let defaultGoals: [String] = []
-    /// Название кучи сессий без цели. Только для показа: в файлах отсутствие цели это отсутствие записи.
+    /// Name of the pile without a goal. For display only: in files, no goal means no entry.
     public static var noGoal: String { L("Без цели", "No goal") }
     static let reservedNames = ["Без цели", "No goal"]
 
     public init() {}
 
-    // Читаем терпимо: любого поля может не быть (старый файл, правка руками).
+    // Read leniently: any field may be missing (an old file, a manual edit).
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         focusId = try c.decodeIfPresent(String.self, forKey: .focusId)
@@ -54,7 +54,7 @@ public struct Overlay: Codable, Equatable {
         workingLimit = try c.decodeIfPresent(Int.self, forKey: .workingLimit) ?? 4
         quietUntil = try c.decodeIfPresent(Date.self, forKey: .quietUntil)
         goalFocus = try? c.decodeIfPresent(GoalFocus.self, forKey: .goalFocus)
-        // Файл без этого поля остался от версии, где был только русский: язык не меняем.
+        // A file without this field comes from the version that only spoke Russian: keep the language.
         language = (try? c.decodeIfPresent(Lang.self, forKey: .language)) ?? .ru
         hoverExpand = try c.decodeIfPresent(Bool.self, forKey: .hoverExpand) ?? true
         glass = try c.decodeIfPresent(Bool.self, forKey: .glass) ?? true
@@ -78,13 +78,13 @@ public struct Overlay: Codable, Equatable {
 
     public func isQuiet(now: Date) -> Bool { (quietUntil ?? .distantPast) > now }
 
-    /// Спрятана пометкой «потом» и срок ещё не вышел.
+    /// Hidden with "later" and the time is not up yet.
     public func isLater(_ s: SessionInfo, now: Date) -> Bool {
         guard let until = later[s.id] else { return false }
         return until > now
     }
 
-    /// Помечена закрытой и с тех пор не оживала. Новая активность возвращает сессию в список.
+    /// Marked done and has not woken up since. New activity brings the session back.
     public func isClosed(_ s: SessionInfo) -> Bool {
         guard let at = closed[s.id] else { return false }
         var latest: Date = s.lastActivity ?? .distantPast
@@ -94,7 +94,7 @@ public struct Overlay: Codable, Equatable {
         return latest <= at.addingTimeInterval(1)
     }
 
-    /// Цель сессии: ручная пометка, цель родителя, правило по папке.
+    /// Goal of a session: set by hand, then the parent's goal, then a folder rule.
     public func goal(for s: SessionInfo, byId: [String: SessionInfo]) -> String? {
         var current: SessionInfo? = s
         var hops = 0
@@ -109,7 +109,7 @@ public struct Overlay: Codable, Equatable {
         return nil
     }
 
-    /// Убирает пометки сессий, которых больше нет в выборке, чтобы файл не рос бесконечно.
+    /// Drops marks of sessions that no longer exist, so the file does not grow forever.
     public mutating func prune(known: Set<String>, now: Date) {
         later = later.filter { $0.value > now }
         announced = announced.filter { known.contains($0.key) }
@@ -117,7 +117,7 @@ public struct Overlay: Codable, Equatable {
         if let f = focusId, !known.contains(f) { focusId = nil }
         let month = now.addingTimeInterval(-30 * 86400)
         closed = closed.filter { known.contains($0.key) || $0.value > month }
-        // Задачи и галочки целей, которых больше нет (файл правили руками).
+        // Tasks and checkboxes of goals that are gone (the file was edited by hand).
         if tasks.contains(where: { !goals.contains($0.goal) }) { tasks.removeAll { !goals.contains($0.goal) } }
         if goalsDone.keys.contains(where: { !goals.contains($0) }) {
             goalsDone = goalsDone.filter { goals.contains($0.key) }
@@ -129,7 +129,7 @@ public struct Overlay: Codable, Equatable {
     }
 }
 
-/// То, что рисует раскрытая панель: сессии, разложенные по разделам, с учётом пометок.
+/// What the open panel draws: sessions sorted into sections, with marks applied.
 public struct Board: Equatable {
     public var focus: SessionInfo?
     public var waiting: [SessionInfo] = []
@@ -142,7 +142,7 @@ public struct Board: Equatable {
 
     public init() {}
 
-    /// Числа для «ушек»: сессия в фокусе тоже считается.
+    /// Numbers for the "ears": the pinned session counts too.
     public var waitingCount: Int { waiting.count + (focus?.state == .waiting ? 1 : 0) }
     public var workingCount: Int { working.count + (focus?.state == .working ? 1 : 0) }
 
@@ -165,8 +165,8 @@ public func makeBoard(snapshot: Snapshot, overlay: Overlay, now: Date) -> Board 
         case .other: board.others.append(s)
         }
     }
-    // Ждущие: сначала те, чей процесс прямо сейчас стоит и ждёт, затем самые свежие.
-    // Давние вопросы (недели назад) обычно уже брошены: наверху они заслоняли бы сегодняшние.
+    // Waiting: first those whose process is stopped and waiting right now, then the newest.
+    // Old questions (weeks ago) are usually abandoned: on top they would cover today's.
     board.waiting.sort { a, b in
         let la = a.live && a.liveStatus == "waiting", lb = b.live && b.liveStatus == "waiting"
         if la != lb { return la }
@@ -182,15 +182,15 @@ public func makeBoard(snapshot: Snapshot, overlay: Overlay, now: Date) -> Board 
     return board
 }
 
-/// Что показать всплывающей строкой после очередного опроса.
+/// What to show in the event line after the next poll.
 public struct Announcement: Equatable {
     public var sessionId: String
     public var text: String
     public var isReminder: Bool
 }
 
-/// Решает, о чём сообщить, и запоминает это в пометках.
-/// На первом опросе после запуска ничего не всплывает: всё, что уже ждёт, просто запоминается.
+/// Decides what to announce and records it in the marks.
+/// Nothing pops up on the first poll after launch: whatever already waits is only recorded.
 public func announcements(
     board: Board, overlay: inout Overlay, now: Date, firstPoll: Bool,
     remindAfter: TimeInterval = 3600
@@ -198,7 +198,7 @@ public func announcements(
     var out: [Announcement] = []
     let waiting = board.waiting + (board.focus?.state == .waiting ? [board.focus!] : [])
     for s in waiting {
-        // Нет точного времени: держим то, что запомнили в первый раз, иначе событие всплывало бы каждый опрос.
+        // No exact time: keep the first one we saw, otherwise the event would pop up on every poll.
         let since = s.since ?? overlay.announced[s.id] ?? now
         let known = overlay.announced[s.id]
         if known == nil || abs(known!.timeIntervalSince(since)) > 1 {
@@ -208,7 +208,7 @@ public func announcements(
                 let tail = s.text.map { ": " + $0 } ?? ""
                 out.append(Announcement(sessionId: s.id, text: s.title + tail, isReminder: false))
             } else if now.timeIntervalSince(since) >= remindAfter {
-                overlay.reminded[s.id] = since   // старое ожидание: не напоминаем задним числом
+                overlay.reminded[s.id] = since   // an old wait: no reminder after the fact
             }
             continue
         }

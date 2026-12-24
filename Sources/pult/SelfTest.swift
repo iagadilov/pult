@@ -1,8 +1,8 @@
 import AppKit
 import PultCore
 
-/// `pult --selftest`: проходит правку целей и задач теми же вызовами, что кнопки и клавиши панели,
-/// на выдуманных данных и в памяти. Окно не открывает, файл пометок не трогает.
+/// `pult --selftest`: edits goals and tasks through the same calls as the panel's buttons and keys,
+/// on made-up data and in memory. Opens no window and leaves the marks file alone.
 @MainActor
 enum SelfTest {
     static func run() -> Bool {
@@ -11,139 +11,139 @@ enum SelfTest {
         var failed = 0
         func check(_ ok: Bool, _ what: String) {
             if !ok { failed += 1 }
-            print((ok ? "  ок   " : "  СБОЙ ") + what)
+            print((ok ? "  ok   " : "  FAIL ") + what)
         }
         func type(_ text: String) { model.draft = text; model.commitEdit() }
         let goal = "Проверка"
 
-        // Новая цель: Enter сохраняет и оставляет поле для следующей.
+        // New goal: Enter saves and keeps the field for the next one.
         let goalsBefore = model.overlay.goals.count
         model.beginEdit(.newGoal)
         type("  \(goal)  ")
-        check(model.overlay.goals.last == goal, "новая цель записана без лишних пробелов")
-        check(model.editing == .newGoal && model.draft.isEmpty, "поле осталось открытым и пустым")
+        check(model.overlay.goals.last == goal, "new goal saved without extra spaces")
+        check(model.editing == .newGoal && model.draft.isEmpty, "the field stayed open and empty")
         type(goal.uppercased())
-        check(model.overlay.goals.count == goalsBefore + 1, "повтор названия не создал вторую цель")
-        check(model.toast?.contains(L("уже есть", "already exists")) == true, "про повтор сказано сообщением")
+        check(model.overlay.goals.count == goalsBefore + 1, "a repeated name did not create a second goal")
+        check(model.toast?.contains(L("уже есть", "already exists")) == true, "the repeat was explained in a message")
         type("   ")
-        check(model.editing == nil, "пустой Enter закрыл поле")
+        check(model.editing == nil, "an empty Enter closed the field")
 
-        // Цвет цели закреплён за ней.
+        // The color belongs to the goal.
         let color = model.overlay.colorIndex(of: goal)
         model.moveGoal(goal, by: -1)
-        check(model.overlay.colorIndex(of: goal) == color, "после перестановки цвет цели тот же")
+        check(model.overlay.colorIndex(of: goal) == color, "the goal kept its color after moving")
 
-        // Задачи: добавить две, отметить, переименовать, удалить и вернуть.
+        // Tasks: add two, check off, rename, delete and restore.
         model.beginEdit(.newTask(goal: goal))
-        check(model.expandedGoal == goal, "цель раскрылась под поле задачи")
+        check(model.expandedGoal == goal, "the goal expanded for the task field")
         type("Первая")
         type("Вторая")
-        check(model.overlay.tasks(of: goal).map(\.title) == ["Первая", "Вторая"], "две задачи по порядку")
-        check(model.editing == .newTask(goal: goal), "поле задачи осталось открытым")
+        check(model.overlay.tasks(of: goal).map(\.title) == ["Первая", "Вторая"], "two tasks in order")
+        check(model.editing == .newTask(goal: goal), "the task field stayed open")
         model.endEdit()
         guard let first = model.overlay.tasks(of: goal).first?.id else {
-            print("  СБОЙ задача не нашлась")
+            print("  FAIL task not found")
             return false
         }
         model.toggleTask(first)
-        check(model.overlay.taskProgress(of: goal).done == 1, "галочка поставлена")
-        check(model.overlay.tasks(of: goal).last?.id == first, "сделанная задача ушла вниз")
+        check(model.overlay.taskProgress(of: goal).done == 1, "the task is checked")
+        check(model.overlay.tasks(of: goal).last?.id == first, "the done task went down")
         model.toggleTask(first)
-        check(model.overlay.taskProgress(of: goal).done == 0, "галочка снята")
+        check(model.overlay.taskProgress(of: goal).done == 0, "the task is unchecked")
         model.beginEdit(.renameTask(id: first))
-        check(model.draft == "Первая", "в поле подставлен прежний текст")
+        check(model.draft == "Первая", "the field holds the old text")
         type("Первая, поправлена")
-        check(model.overlay.tasks.first { $0.id == first }?.title == "Первая, поправлена", "задача переименована")
-        check(model.editing == nil, "после переименования поле закрылось")
+        check(model.overlay.tasks.first { $0.id == first }?.title == "Первая, поправлена", "the task is renamed")
+        check(model.editing == nil, "the field closed after renaming")
         model.removeTask(first)
-        check(model.overlay.tasks(of: goal).count == 1, "задача удалена")
-        check(model.toastActionTitle == L("Вернуть", "Undo"), "в сообщении есть «Вернуть»")
+        check(model.overlay.tasks(of: goal).count == 1, "the task is deleted")
+        check(model.toastActionTitle == L("Вернуть", "Undo"), "the message has Undo")
         model.runToastAction()
-        check(model.overlay.tasks(of: goal).map(\.title) == ["Первая, поправлена", "Вторая"], "задача вернулась на своё место")
+        check(model.overlay.tasks(of: goal).map(\.title) == ["Первая, поправлена", "Вторая"], "the task is back in its place")
 
-        // Цель: переименовать, закрыть и вернуть, удалить и вернуть вместе с задачами.
+        // Goal: rename, mark done and reopen, delete and restore together with its tasks.
         let renamed = "Проверка 2"
         model.beginEdit(.renameGoal(goal))
         type(renamed)
-        check(model.overlay.goals.contains(renamed) && !model.overlay.goals.contains(goal), "цель переименована")
-        check(model.overlay.tasks(of: renamed).count == 2, "задачи переехали за целью")
-        check(model.expandedGoal == renamed, "цель осталась раскрытой")
-        check(model.overlay.colorIndex(of: renamed) == color, "после переименования цвет тот же")
+        check(model.overlay.goals.contains(renamed) && !model.overlay.goals.contains(goal), "the goal is renamed")
+        check(model.overlay.tasks(of: renamed).count == 2, "tasks moved along with the goal")
+        check(model.expandedGoal == renamed, "the goal stayed expanded")
+        check(model.overlay.colorIndex(of: renamed) == color, "the color is the same after renaming")
         model.setGoalDone(renamed, true)
-        check(model.overlay.isGoalDone(renamed) && !model.overlay.openGoals.contains(renamed), "цель закрыта")
+        check(model.overlay.isGoalDone(renamed) && !model.overlay.openGoals.contains(renamed), "the goal is done")
         model.runToastAction()
-        check(model.overlay.openGoals.contains(renamed), "«Вернуть» вернуло цель в работу")
+        check(model.overlay.openGoals.contains(renamed), "Undo reopened the goal")
         let neighbours = model.overlay.goals.filter { $0 != renamed }.map { model.overlay.colorIndex(of: $0) }
         model.removeGoal(renamed)
-        check(!model.overlay.goals.contains(renamed) && model.overlay.tasks(of: renamed).isEmpty, "цель удалена с задачами")
-        check(model.overlay.goals.map { model.overlay.colorIndex(of: $0) } == neighbours, "соседние цели не перекрасились")
+        check(!model.overlay.goals.contains(renamed) && model.overlay.tasks(of: renamed).isEmpty, "the goal is deleted with its tasks")
+        check(model.overlay.goals.map { model.overlay.colorIndex(of: $0) } == neighbours, "neighbor goals kept their colors")
         model.runToastAction()
-        check(model.overlay.goals.contains(renamed) && model.overlay.tasks(of: renamed).count == 2, "«Вернуть» вернуло цель и задачи")
-        check(model.overlay.colorIndex(of: renamed) == color, "вернулась со своим цветом")
+        check(model.overlay.goals.contains(renamed) && model.overlay.tasks(of: renamed).count == 2, "Undo restored the goal and its tasks")
+        check(model.overlay.colorIndex(of: renamed) == color, "it came back with its color")
 
-        // Фокус по цели: начать, увидеть, переименовать цель на ходу, закончить и вернуть.
+        // Goal focus: start, see it, rename the goal on the go, finish and restore.
         var renames: [String] = []
         model.onGoalRenamed = { old, new in renames = [old, new]; model.timeLog.rename(old, to: new) }
         model.startGoalFocus(renamed, minutes: 25)
-        check(model.goalFocus?.goal == renamed, "фокус начат")
+        check(model.goalFocus?.goal == renamed, "focus started")
         model.timeLog.add(goal: renamed, seconds: 120, now: model.now, focus: model.overlay.goalFocus)
         model.beginEdit(.renameGoal(renamed))
         type("Проверка 3")
-        check(renames == [renamed, "Проверка 3"] && model.goalFocus?.goal == "Проверка 3", "фокус переехал за названием")
-        check(model.timeLog.seconds(goal: "Проверка 3", on: model.now) == 120, "время переехало за названием")
+        check(renames == [renamed, "Проверка 3"] && model.goalFocus?.goal == "Проверка 3", "focus followed the new name")
+        check(model.timeLog.seconds(goal: "Проверка 3", on: model.now) == 120, "time followed the new name")
         model.stopGoalFocus()
-        check(model.goalFocus == nil, "фокус закончен")
+        check(model.goalFocus == nil, "focus ended")
         model.runToastAction()
-        check(model.goalFocus?.goal == "Проверка 3", "«Вернуть» вернуло фокус")
+        check(model.goalFocus?.goal == "Проверка 3", "Undo restored the focus")
         model.beginEdit(.renameGoal("Проверка 3"))
         type(renamed)
 
-        // Сводка: открывается и закрывается одной кнопкой, цифры и Backspace в ней ничего не трогают.
+        // Status page: one button opens and closes it, digits and Backspace touch nothing there.
         model.select(.waiting)
         model.toggleSummary()
-        check(model.tab == .summary, "сводка открылась")
+        check(model.tab == .summary, "the status page opened")
         let sum = model.summary()
-        check(sum.waiting == model.waiting && !sum.groups.isEmpty, "числа сводки те же, что у чёлки")
+        check(sum.waiting == model.waiting && !sum.groups.isEmpty, "status page numbers match the notch")
         var openedFromSummary = false
         model.onOpen = { _ in openedFromSummary = true }
         let closedBefore = model.overlay.closed.count
         model.openIndex(0)
         model.closeSelected()
-        check(!openedFromSummary && model.overlay.closed.count == closedBefore, "клавиши списка в сводке молчат")
+        check(!openedFromSummary && model.overlay.closed.count == closedBefore, "list keys do nothing on the status page")
         model.toggleSummary()
-        check(model.tab == .waiting, "сводка закрылась")
+        check(model.tab == .waiting, "the status page closed")
         model.select(.goals)
 
-        // Панель раскрыта наведением: ради правки закрепляется, после правки снова сворачивается сама.
+        // The panel was opened by hover: it gets pinned for an edit and closes by itself afterwards.
         model.hoverOpened = true
         model.beginEdit(.newTask(goal: renamed))
-        check(!model.hoverOpened, "на время правки панель закреплена")
+        check(!model.hoverOpened, "the panel is pinned during an edit")
         model.endEdit()
-        check(model.hoverOpened, "после правки вернулся режим наведения")
+        check(model.hoverOpened, "hover mode is back after the edit")
 
-        // Сворачивание: клавиатуру возвращаем только после выхода клавишей.
+        // Closing: the keyboard is returned only after leaving with a key.
         model.collapse("esc")
-        check(model.handBackOnCollapse, "после Esc клавиатура возвращается прежнему окну")
+        check(model.handBackOnCollapse, "after Esc the keyboard returns to the previous window")
         model.mode = .expanded
-        check(!model.handBackOnCollapse, "при раскрытии отметка сброшена")
+        check(!model.handBackOnCollapse, "the flag is reset on open")
         model.beginEdit(.newGoal)
         model.draft = "не сохранять"
         model.collapse("click-outside")
-        check(!model.handBackOnCollapse, "после клика в другое окно клавиатуру не трогаем")
-        check(model.editing == nil && !model.overlay.goals.contains("не сохранять"), "недописанное при сворачивании не сохранено")
+        check(!model.handBackOnCollapse, "after a click in another window the keyboard is left alone")
+        check(model.editing == nil && !model.overlay.goals.contains("не сохранять"), "unfinished text is not saved on close")
         model.mode = .expanded
         model.collapse("open-session")
-        check(!model.handBackOnCollapse, "после открытия сессии клавиатуру не трогаем")
+        check(!model.handBackOnCollapse, "after opening a session the keyboard is left alone")
 
-        // Язык: переключатель в меню меняет подписи сразу, без перезапуска.
+        // Language: the switch in the menu changes labels at once, without a restart.
         let before = Lang.chosen
         Lang.chosen = .en
         let english = [PanelTab.waiting.title, Overlay.noGoal, TextTools.plural(2, "goal", "goals", "goals")]
         Lang.chosen = .ru
         let russian = [PanelTab.waiting.title, Overlay.noGoal, TextTools.plural(2, "цель", "цели", "целей")]
         Lang.chosen = before
-        check(english == ["Waiting", "No goal", "goals"], "английские подписи")
-        check(russian == ["Ждут", "Без цели", "цели"], "русские подписи")
+        check(english == ["Waiting", "No goal", "goals"], "English labels")
+        check(russian == ["Ждут", "Без цели", "цели"], "Russian labels")
 
         print(failed == 0 ? L("Самопроверка пройдена", "Self-test passed") : L("Самопроверка: сбоев \(failed)", "Self-test: \(failed) failed"))
         return failed == 0

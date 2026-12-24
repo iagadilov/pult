@@ -3,33 +3,33 @@ import PultCore
 
 enum Palette {
     static let ink = Color.white
-    // Подписи ярче, чем нужно на чёрном: на стекле под ними бывает светлое окно.
+    // Labels are brighter than black needs: on glass there may be a light window under them.
     static let dim = Color.white.opacity(0.76)
     static let faint = Color.white.opacity(0.60)
     static let ghost = Color.white.opacity(0.52)
     static let hairline = Color.white.opacity(0.12)
-    static let raised = Color.white.opacity(0.09)      // карточка, плашка
-    static let hover = Color.white.opacity(0.10)       // строка под мышью
-    static let picked = Color.white.opacity(0.18)      // выбранная вкладка или строка
-    static let rim = Color.white.opacity(0.22)         // блик по краю стеклянной детали
-    static let wait = Color(red: 1.00, green: 0.70, blue: 0.36)    // тёплый янтарь: «нужен ты»
-    static let tail = Color(red: 0.93, green: 0.47, blue: 0.62)    // розовый: забытая просьба
-    static let work = Color(red: 0.42, green: 0.78, blue: 1.00)    // спокойный голубой: «идёт само»
-    static let alarm = Color(red: 1.00, green: 0.36, blue: 0.32)   // превышен порог
+    static let raised = Color.white.opacity(0.09)      // card, pill
+    static let hover = Color.white.opacity(0.10)       // row under the mouse
+    static let picked = Color.white.opacity(0.18)      // selected tab or row
+    static let rim = Color.white.opacity(0.22)         // highlight along the edge of a glass element
+    static let wait = Color(red: 1.00, green: 0.70, blue: 0.36)    // warm amber: "you are needed"
+    static let tail = Color(red: 0.93, green: 0.47, blue: 0.62)    // pink: a forgotten request
+    static let work = Color(red: 0.42, green: 0.78, blue: 1.00)    // calm blue: "running on its own"
+    static let alarm = Color(red: 1.00, green: 0.36, blue: 0.32)   // over the limit
     static let done = Color(red: 0.45, green: 0.85, blue: 0.55)
     static let star = Color(red: 1.00, green: 0.82, blue: 0.30)
     static let calm = Color(white: 0.55)
 
-    /// Цвета целей. Нарочно не совпадают с цветами состояний, чтобы метка цели не читалась как статус.
+    /// Goal colors. On purpose different from state colors, so a goal tag is not read as a status.
     private static let goals: [Color] = [
-        Color(red: 0.70, green: 0.58, blue: 1.00),   // сиреневый
-        Color(red: 0.33, green: 0.84, blue: 0.80),   // бирюзовый
-        Color(red: 0.98, green: 0.56, blue: 0.44),   // коралловый
-        Color(red: 0.74, green: 0.86, blue: 0.38),   // салатовый
-        Color(red: 0.95, green: 0.52, blue: 0.86),   // малиновый
-        Color(red: 0.90, green: 0.77, blue: 0.50),   // песочный
-        Color(red: 0.48, green: 0.66, blue: 1.00),   // васильковый
-        Color(red: 0.62, green: 0.88, blue: 0.70),   // мятный
+        Color(red: 0.70, green: 0.58, blue: 1.00),   // lilac
+        Color(red: 0.33, green: 0.84, blue: 0.80),   // turquoise
+        Color(red: 0.98, green: 0.56, blue: 0.44),   // coral
+        Color(red: 0.74, green: 0.86, blue: 0.38),   // lime
+        Color(red: 0.95, green: 0.52, blue: 0.86),   // raspberry
+        Color(red: 0.90, green: 0.77, blue: 0.50),   // sand
+        Color(red: 0.48, green: 0.66, blue: 1.00),   // cornflower
+        Color(red: 0.62, green: 0.88, blue: 0.70),   // mint
     ]
 
     static func goal(_ index: Int) -> Color { goals[((index % goals.count) + goals.count) % goals.count] }
@@ -70,7 +70,7 @@ extension PanelTab {
     }
 }
 
-/// Чёрная форма, которая продолжает чёлку вниз: верх прямой, низ скруглён.
+/// The black shape that continues the notch downwards: straight top, rounded bottom.
 struct IslandShape: Shape {
     var radius: CGFloat
 
@@ -99,15 +99,15 @@ struct IslandRootView: View {
         let size = shapeSize(notchH: notchH, earsW: earsW)
         let radius: CGFloat = model.mode == .expanded ? 22 : (model.mode == .peek ? 15 : 10)
 
-        // Окно может быть больше островка (пока тот сжимается), поэтому форму рисуем сами,
-        // прижав к верхней кромке по центру: она растёт из чёлки и в неё же уходит.
+        // The window may be larger than the island (while it shrinks), so the shape is drawn by us,
+        // pinned to the top edge in the middle: it grows out of the notch and goes back into it.
         ZStack(alignment: .top) {
             IslandBackdrop(expanded: model.mode == .expanded, glass: model.glass, radius: radius,
                            notchShare: notchH / max(size.height, 1))
                 .frame(width: size.width, height: size.height)
 
             VStack(spacing: 0) {
-                // Верхняя полоса: ушко, пустое место под чёлкой, ушко.
+                // The top strip: an ear, the empty place under the notch, an ear.
                 HStack(spacing: 0) {
                     CounterEar(
                         symbol: model.isQuiet ? "moon.fill" : "circle.fill", count: model.waiting,
@@ -139,8 +139,8 @@ struct IslandRootView: View {
                         .onTapGesture { model.openPeeked() }
                         .transition(.opacity)
                 case .expanded:
-                    // Размер содержимого постоянный: пока форма растёт, строки не переверстываются,
-                    // а просто открываются из-под её края.
+                    // Content size is constant: while the shape grows, rows are not laid out again,
+                    // they are simply revealed from under its edge.
                     ExpandedView(model: model)
                         .frame(width: m.expandedWidth, height: m.expandedExtraHeight)
                         .transition(.opacity)
@@ -150,7 +150,7 @@ struct IslandRootView: View {
             .clipShape(IslandShape(radius: radius))
 
             if model.mode != .collapsed {
-                // Тонкая кромка: на тёмных окнах чёрная панель иначе сливается с фоном.
+                // A thin rim: otherwise a black panel blends into dark windows.
                 IslandShape(radius: radius)
                     .stroke(Color.white.opacity(model.mode == .expanded && model.glass ? 0.20 : 0.10), lineWidth: 1)
                     .frame(width: size.width, height: size.height)
@@ -178,8 +178,8 @@ struct IslandRootView: View {
         }
     }
 
-    /// Панель открывают десятки раз в день, поэтому движение короткое и без отскока:
-    /// раскрытие с быстрым стартом, сворачивание вдвое короче.
+    /// The panel opens dozens of times a day, so the motion is short and has no bounce:
+    /// a fast start when opening, and closing takes half as long.
     private var motion: Animation? {
         if model.reduceMotion { return nil }
         return model.mode == .collapsed
@@ -193,7 +193,7 @@ enum IslandMotion {
     static let close = 0.11
 }
 
-/// Один счётчик сбоку от чёлки. При нуле почти гаснет, чтобы не тянуть взгляд.
+/// One counter beside the notch. At zero it almost fades out, so it does not draw the eye.
 struct CounterEar: View {
     var symbol: String
     var count: Int
@@ -248,7 +248,7 @@ struct PeekLine: View {
     }
 }
 
-// MARK: мелкие общие детали
+// MARK: small shared details
 
 struct IconButton: View {
     var symbol: String
@@ -273,7 +273,7 @@ struct IconButton: View {
     }
 }
 
-/// Кнопка-плашка с подписью: «Цель», «Карта», «Тихо».
+/// A pill button with a label: "Goal", "Map", "Quiet".
 struct PillLabel: View {
     var symbol: String
     var title: String
@@ -292,7 +292,7 @@ struct PillLabel: View {
     }
 }
 
-/// Метка цели: цветная точка и название.
+/// A goal tag: a colored dot and the name.
 struct GoalChip: View {
     var name: String
     var color: Color
@@ -311,8 +311,8 @@ struct GoalChip: View {
     }
 }
 
-/// Значок состояния: точка, а у сессии, чей процесс прямо сейчас стоит и ждёт разрешения, ладонь.
-/// Кольцо вокруг значит, что процесс жив в эту минуту.
+/// State icon: a dot, or a hand for a session whose process is stopped and waits for permission right now.
+/// A ring around it means the process is alive this very minute.
 struct StateGlyph: View {
     let session: SessionInfo
 
@@ -401,8 +401,8 @@ struct ToastView: View {
     }
 }
 
-/// Наведение на строку. SwiftUI-шный onHover зависит от того, активно ли приложение,
-/// а панель, раскрытая наведением, нарочно остаётся неактивной. Своя зона слежения работает всегда.
+/// Row hover. SwiftUI's onHover depends on whether the app is active,
+/// and a panel opened by hover stays inactive on purpose. Our own tracking area always works.
 struct HoverReader: NSViewRepresentable {
     var onMove: (() -> Void)?
     var onChange: (Bool) -> Void
@@ -442,7 +442,7 @@ struct HoverReader: NSViewRepresentable {
         override func mouseEntered(with event: NSEvent) { onChange?(true) }
         override func mouseExited(with event: NSEvent) { onChange?(false) }
         override func mouseMoved(with event: NSEvent) { onMove?() }
-        // Клики проходят сквозь: это только датчик.
+        // Clicks pass through: this is only a sensor.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }

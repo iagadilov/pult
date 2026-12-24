@@ -17,7 +17,7 @@ final class TerminalJumpTests: XCTestCase {
         func block(_ argc: UInt8, _ parts: [String]) -> [UInt8] {
             [argc, 0, 0, 0] + parts.flatMap { Array($0.utf8) + [0] }
         }
-        // Путь, выравнивание, два аргумента (один похож на переменную), окружение, пустая строка.
+        // Path, padding, two arguments (one looks like a variable), environment, empty string.
         let data = block(2, ["/bin/claude", "", "", "claude", "WARP_FOCUS_URL=из-аргумента",
                              "SECRET_KEY=x", "WARP_FOCUS_URL=warp://session/1", "", "WARP_FOCUS_URL=после-конца"])
         let env = TerminalJump.environment(fromProcArgs: data, names: ["WARP_FOCUS_URL"])

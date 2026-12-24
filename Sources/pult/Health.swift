@@ -1,7 +1,7 @@
 import Foundation
 import PultCore
 
-/// Папка пульта в домашнем каталоге: пометки, журнал, файл здоровья.
+/// Pult's folder in the home directory: marks, time log, health file.
 enum PultPaths {
     static var dir: URL {
         let url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".session-pult")
@@ -15,8 +15,8 @@ enum PultPaths {
     static var replies: URL { dir.appendingPathComponent("replies.log") }
 }
 
-/// Пишет файл здоровья после каждого опроса. По нему видно снаружи, что пульт жив
-/// и что именно он видит, без снимков экрана.
+/// Writes the health file after every poll. It shows from outside that Pult is alive
+/// and what exactly it sees, without screenshots.
 enum Health {
     static func write(_ payload: [String: Any]) {
         var p = payload
@@ -31,7 +31,7 @@ enum Health {
     }
 }
 
-/// Запись через временный файл и переименование: читатель не увидит половину файла.
+/// Writes through a temporary file and a rename: a reader never sees half a file.
 func atomicWrite(_ data: Data, to url: URL) {
     let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).tmp")
     do {
@@ -42,7 +42,7 @@ func atomicWrite(_ data: Data, to url: URL) {
     }
 }
 
-/// Не даём запустить второй пульт: два островка в одной чёлке спорили бы за место.
+/// Prevents a second copy: two islands would fight over one notch.
 final class SingleInstanceLock {
     private var fd: Int32 = -1
     func acquire() -> Bool {

@@ -1,15 +1,15 @@
 import Foundation
 
 public enum TextTools {
-    /// Убирает разметку и лишние пробелы, обрезает до `limit` знаков.
+    /// Strips markup and extra spaces, cuts to `limit` characters.
     public static func clean(_ s: String, limit: Int = 160) -> String {
         var t = s
-        // [текст](ссылка) → текст
+        // [text](link) → text
         t = t.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
         t = t.replacingOccurrences(of: "**", with: "")
         t = t.replacingOccurrences(of: "`", with: "")
         t = t.replacingOccurrences(of: "⏎", with: " ")
-        // маркеры списков, заголовков и цитат в начале строки
+        // list, heading and quote markers at the start of a line
         t = t.replacingOccurrences(of: #"^\s*(#{1,6}\s+|[-*•>]\s+|\d+[.)]\s+)"#, with: "", options: .regularExpression)
         t = t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         t = t.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -20,7 +20,7 @@ public enum TextTools {
         return t
     }
 
-    /// Содержательные строки реплики: без кода, таблиц и разделителей.
+    /// Meaningful lines of a message: no code, tables or dividers.
     static func contentLines(_ text: String) -> [String] {
         var inFence = false
         var lines: [String] = []
@@ -28,22 +28,22 @@ public enum TextTools {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("```") { inFence.toggle(); continue }
             if inFence || line.isEmpty { continue }
-            if line.hasPrefix("|") { continue }                       // строки таблиц
-            if line.allSatisfy({ "-=_*─ ".contains($0) }) { continue } // разделители
+            if line.hasPrefix("|") { continue }                       // table rows
+            if line.allSatisfy({ "-=_*─ ".contains($0) }) { continue } // dividers
             lines.append(line)
         }
         return lines
     }
 
-    /// Достаёт из реплики сам вопрос: последнюю строку с вопросительным знаком,
-    /// а если вопроса нет, последнюю содержательную строку.
+    /// Extracts the question from a message: the last line with a question mark
+    /// or, if there is no question, the last meaningful line.
     public static func extractAsk(_ text: String, limit: Int = 160) -> String? {
         let lines = contentLines(text)
         guard !lines.isEmpty else { return nil }
         let picked = lines.last { $0.contains("?") } ?? lines[lines.count - 1]
         var result = clean(picked, limit: 10_000)
         if result.count > limit, let q = result.lastIndex(of: "?") {
-            // В длинной строке берём последнее предложение с вопросом.
+            // In a long line, take the last sentence with a question.
             let head = result[..<q]
             let enders: [Character] = [".", "!", "?", "…"]
             if let prevEnd = head.lastIndex(where: { enders.contains($0) }) {
@@ -55,15 +55,15 @@ public enum TextTools {
         return final.isEmpty ? nil : final
     }
 
-    /// Реплика заканчивается вопросом к человеку: он стоит в одной из двух последних содержательных строк.
-    /// Вопрос из середины длинного ответа не считаем: на него обычно отвечают ниже сами.
+    /// The message ends with a question to the person: it is in one of the last two meaningful lines.
+    /// A question in the middle of a long answer does not count: it is usually answered further down.
     public static func endsWithQuestion(_ text: String) -> Bool {
         contentLines(text).suffix(2).contains { line in
             clean(line, limit: 10_000).range(of: #"\?["»)*_\s]*$"#, options: .regularExpression) != nil
         }
     }
 
-    /// Короткое имя проекта по рабочей папке. У рабочих копий (worktree) берём имя репозитория.
+    /// Short project name from the working folder. For worktrees, use the repository name.
     public static func folderName(_ cwd: String) -> String {
         guard !cwd.isEmpty else { return "" }
         let parts = cwd.split(separator: "/").map(String.init)
@@ -73,7 +73,7 @@ public enum TextTools {
         return parts.last ?? ""
     }
 
-    /// «5 мин», «3 ч», «2 дн».
+    /// "5 min", "3 h", "2 d".
     public static func age(since: Date?, now: Date) -> String {
         guard let since else { return "" }
         let sec = max(0, now.timeIntervalSince(since))
@@ -83,7 +83,7 @@ public enum TextTools {
         return L("\(Int(sec / 86400)) дн", "\(Int(sec / 86400)) d")
     }
 
-    /// Сколько прошло или осталось: «14 мин», «1 ч 20 мин».
+    /// How much has passed or is left: "14 min", "1 h 20 min".
     public static func duration(_ seconds: Double) -> String {
         let m = Int((seconds / 60).rounded(.down))
         if m < 1 { return L("меньше минуты", "under a minute") }
@@ -101,7 +101,7 @@ public enum TextTools {
         }
     }
 
-    /// Русское склонение после числа: 1 хвост, 2 хвоста, 5 хвостов.
+    /// Plural forms after a number: Russian has three, English has two.
     public static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
         if !Lang.isRussian { return n == 1 ? one : many }
         let n10 = abs(n) % 10, n100 = abs(n) % 100

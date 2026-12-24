@@ -1,22 +1,22 @@
 import AppKit
 import PultCore
 
-// Пульт сессий Claude.
-//   pult                    запускает островок в чёлке
-//   pult --dump             печатает всё, что пульт видит, одним JSON
-//   pult --summary          сводка по целям обычным текстом
-//   pult --frames           печатает рамки чёлки и островка
-//   pult --snapshot <папка> рисует виды интерфейса в PNG на выдуманных данных
-//   pult --snapshot-glass <папка> то же для стекла: настоящие окна ниже обоев, на экране их не видно
-//   pult --selftest         проходит правку целей и задач в памяти, без окна и без файла пометок
-//   pult --send <команда>   команда работающему пульту: toggle, expand, collapse, poll, map, peek,
-//                           hover (раскрыть как наведением), goals, newgoal, undo.
-//                           Для проверки: tab:<вкладка>, key:<клавиша>, type:<текст>,
-//                           newtask:<цель>, rmgoal:<цель>. Они раскрывают панель поверх экрана.
+// Pult: a notch control panel for Claude Code sessions.
+//   pult                    starts the island in the notch
+//   pult --dump             prints everything Pult sees as one JSON
+//   pult --summary          the status page as plain text
+//   pult --frames           prints the frames of the notch and the island
+//   pult --snapshot <dir>   draws the UI views to PNG with made-up data
+//   pult --snapshot-glass <dir>  the same for glass: real windows below the wallpaper, not visible on screen
+//   pult --selftest         edits goals and tasks in memory, without a window or the marks file
+//   pult --send <command>   a command for the running Pult: toggle, expand, collapse, poll, map, goals.
+//                           With the file ~/.session-pult/debug also: peek, hover, newgoal, undo,
+//                           tab:<tab>, key:<key>, type:<text>, newtask:<goal>, rmgoal:<goal>, open:<session id>.
+//                           Those open the panel on top of the screen.
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
-// pult --dump: печатает всё, что пульт видит, одним JSON. Ничего не меняет.
+// pult --dump: prints everything Pult sees as one JSON. Changes nothing.
 if arguments.contains("--dump") {
     let sources = LiveSources()
     let snapshot = buildSnapshot(sources.load())
@@ -25,7 +25,7 @@ if arguments.contains("--dump") {
     exit(0)
 }
 
-// pult --summary: та же сводка по целям, что в панели, обычным текстом. Ничего не меняет.
+// pult --summary: the same status page as in the panel, as plain text. Changes nothing.
 if arguments.contains("--summary") {
     let overlay = OverlayStore(url: PultPaths.state).load()
     Lang.chosen = overlay.language
@@ -57,9 +57,9 @@ if let i = arguments.firstIndex(of: "--send") {
     exit(0)
 }
 
-// Код верхнего уровня и так идёт на главном потоке, говорим об этом компилятору.
+// Top-level code already runs on the main thread, tell the compiler so.
 MainActor.assumeIsolated {
-    // Язык снимков и самопроверки: по умолчанию русский, `--lang en` рисует английский вид.
+    // Language of snapshots and the self-test: Russian by default, `--lang en` draws the English look.
     if let i = arguments.firstIndex(of: "--lang"), arguments.indices.contains(i + 1) {
         Lang.chosen = Lang(rawValue: arguments[i + 1]) ?? .ru
     } else if !arguments.isEmpty {

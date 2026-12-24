@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import PultCore
 
-/// Выдуманные сессии для снимков и для первого знакомства с интерфейсом. Настоящих названий тут нет.
+/// Made-up sessions for snapshots and a first look at the UI. There are no real names here.
 enum Demo {
     static func make(now: Date) -> (Snapshot, Overlay) {
         func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
@@ -71,7 +71,7 @@ enum Demo {
         }
     }
 
-    /// Фокус на первой цели: прошло 11 минут из 25, девять из них в деле.
+    /// Focus on the first goal: 11 of 25 minutes have passed, nine of them on the goal.
     @MainActor
     static func addFocus(_ model: IslandModel) {
         let goal = model.overlay.goals[0]
@@ -103,7 +103,7 @@ enum Demo {
     }
 }
 
-/// `pult --snapshot <папка>`: рисует виды островка и карту в PNG на выдуманных данных.
+/// `pult --snapshot <folder>`: draws the island views and the map to PNG with made-up data.
 @MainActor
 enum Snapshotter {
     static func run(directory: String) {
@@ -172,7 +172,7 @@ enum Snapshotter {
             let stage = CGSize(width: max(layout.panel.width + 120, 680), height: layout.panel.height + 60)
             let view = ZStack(alignment: .top) {
                 LinearGradient(colors: [Color(white: 0.62), Color(white: 0.42)], startPoint: .top, endPoint: .bottom)
-                // Строка меню и сама чёлка, чтобы было видно, как островок к ней примыкает.
+                // The menu bar and the notch itself, to show how the island joins them.
                 Color(white: 0.88).opacity(0.55).frame(height: layout.notchLocal.height)
                 IslandRootView(model: model)
                     .frame(width: layout.panel.width, height: layout.panel.height)
@@ -200,7 +200,7 @@ enum Snapshotter {
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.isReleasedWhenClosed = false
         window.contentView = host
-        // Окно за пределами экранов: рисуется, но его не видно.
+        // A window outside all screens: it is drawn but not visible.
         window.setFrameOrigin(NSPoint(x: -30000, y: -30000))
         window.orderFrontRegardless()
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -215,8 +215,8 @@ enum Snapshotter {
     }
 }
 
-/// `pult --snapshot-glass <папка>`: снимки стекла. Обычный снимок размытие фона не рисует: его считает
-/// оконный сервер. Поэтому здесь настоящие окна, но лежат они ниже обоев, и человек их не видит.
+/// `pult --snapshot-glass <folder>`: snapshots of the glass. A plain snapshot does not draw background blur:
+/// the window server computes it. So these are real windows, but below the wallpaper where nobody sees them.
 @MainActor
 enum GlassShots {
     private typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
@@ -292,7 +292,7 @@ enum GlassShots {
     }
 }
 
-/// Светлая страница с тёмным текстом: самый неудобный фон для стекла.
+/// A light page with dark text: the hardest background for the glass.
 private struct PageBackdrop: View {
     var body: some View {
         ZStack(alignment: .topLeading) {

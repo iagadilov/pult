@@ -4,7 +4,7 @@ import XCTest
 final class NotchLayoutTests: XCTestCase {
     override class func setUp() { Lang.chosen = .ru }
 
-    // Числа встроенного экрана MacBook Pro 14": 1512×982, чёлка 663...848, высота 32.
+    // Numbers of the built-in MacBook Pro 14" display: 1512×982, notch 663...848, height 32.
     private let builtIn = NotchGeometry.make(
         screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
         safeTop: 32,
@@ -64,7 +64,7 @@ final class NotchLayoutTests: XCTestCase {
     }
 
     func testPanelStaysOnScreenWhenNotchIsNearTheEdge() {
-        // Выдуманный экран, где чёлка прижата к левому краю.
+        // A made-up screen with the notch pushed to the left edge.
         let odd = NotchGeometry(
             screenFrame: CGRect(x: 0, y: 0, width: 800, height: 600),
             notch: CGRect(x: 10, y: 568, width: 185, height: 32),

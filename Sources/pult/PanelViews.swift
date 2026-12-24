@@ -1,7 +1,7 @@
 import SwiftUI
 import PultCore
 
-// Раскрытая панель: фокус, вкладки, список сессий, нижняя строка.
+// The open panel: focus, tabs, list of sessions, bottom row.
 
 struct ExpandedView: View {
     @ObservedObject var model: IslandModel
@@ -64,7 +64,7 @@ struct WarningLine: View {
     }
 }
 
-/// Закреплённая сессия: одна, всегда наверху. Слово «фокус» занято фокусом по цели.
+/// The pinned session: just one, always on top. The word "focus" is reserved for goal focus.
 struct FocusCard: View {
     @ObservedObject var model: IslandModel
     let session: SessionInfo
@@ -134,7 +134,7 @@ struct TabBar: View {
                     .help(tab.hint)
             }
             Spacer(minLength: 2)
-            // «Цели» стоят отдельно справа: это не состояние сессий, а свой список.
+            // Goals stand apart on the right: they are a list of their own, not a session state.
             TabChip(title: PanelTab.goals.title, symbol: "target", count: model.count(in: .goals),
                     color: Palette.dim, selected: model.tab == .goals, namespace: pick) { model.select(.goals) }
                 .help(PanelTab.goals.hint)
@@ -234,7 +234,7 @@ struct SessionList: View {
                         }
                     }
                 }
-                // Пока мышь выбирает строку, список не перестраивается под рукой.
+                // While the mouse is choosing a row, the list is not rebuilt under the hand.
                 .background(HoverReader(onMove: { model.listMoved() }) { model.listHover = $0 })
             }
         }
@@ -274,7 +274,7 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            // Номер строки виден, только когда панель слушает клавиатуру.
+            // The row number is visible only while the panel listens to the keyboard.
             if model.keyboardMode, let index, index < 9 {
                 Text("\(index + 1)")
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -327,7 +327,7 @@ struct SessionRow: View {
         )
         .contentShape(Rectangle())
         .onTapGesture { model.open(session) }
-        // Кнопки ложатся поверх правого края строки: текст под ними не сдвигается.
+        // Buttons lie over the right edge of the row: the text under them does not move.
         .overlay(alignment: .topTrailing) {
             if hovering {
                 HoverActions {
@@ -347,7 +347,7 @@ struct SessionRow: View {
     }
 }
 
-/// Кнопки строки, которые появляются при наведении. Своей подложки нет: текст под ними гасит `clearTrailing`.
+/// Row buttons that appear on hover. They have no backing: `clearTrailing` fades the text under them.
 struct HoverActions<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -356,7 +356,7 @@ struct HoverActions<Content: View>: View {
     }
 }
 
-/// Все действия со строкой. Одни и те же в меню «…» и по правому клику.
+/// All actions on a row. The same ones are in the "…" menu and on right click.
 struct RowActions: View {
     @ObservedObject var model: IslandModel
     let session: SessionInfo
@@ -373,7 +373,7 @@ struct RowActions: View {
         Button(L("Закрыто", "Done")) { model.close(session) }
         Menu(L("Цель", "Goal")) {
             let current = model.goal(of: session)
-            // Закрытые цели в выбор не попадают, кроме той, что уже стоит на сессии.
+            // Done goals are not offered, except the one already set on the session.
             ForEach(model.overlay.goals.filter { !model.overlay.isGoalDone($0) || $0 == current }, id: \.self) { g in
                 Button((current == g ? "✓ " : "") + g) { model.setGoal(session, g) }
             }
@@ -466,7 +466,7 @@ struct FooterBar: View {
 
             Spacer(minLength: 4)
 
-            // Подсказка уступает место, когда плашки слева длинные.
+            // The hint gives way when the pills on the left are long.
             ViewThatFits(in: .horizontal) {
                 Text(model.keyboardMode ? L("закреплена · Esc свернёт", "pinned · Esc closes") : L("⌥⇧S закрепит", "⌥⇧S to pin"))
                     .font(.system(size: 10.5))

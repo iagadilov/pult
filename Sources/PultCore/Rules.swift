@@ -1,9 +1,9 @@
 import Foundation
 
-/// Правила состояний. Сверены с боковой панелью приложения на 60 сессиях 24.12.2026:
-/// «ждёт ответа» совпадает с её пометкой, «хвост» это наше дополнение.
+/// State rules. Compared with the app's sidebar on 60 sessions on 2026-12-24:
+/// "waiting" matches its mark, "loose end" is our own addition.
 public enum Rules {
-    /// Сколько дней назад сессия ещё считается «недавней».
+    /// For how many days a session still counts as recent.
     public static let windowDays = 14
 
     public static func state(live: AgentRow?, record: AppRecord?) -> SessionState {
@@ -18,42 +18,42 @@ public enum Rules {
         return .other
     }
 
-    /// Приложение считает, что сессия ждёт ответа. Сверено с его списком 24.12.2026: из 17 сессий,
-    /// которые приложение помечает «нужен ответ», правило ловит 15. Две живые сессии оно пропускает:
-    /// признака в файлах у них нет (одна из них не менялась 14 минут, так что это не гонка замера).
-    /// В пульте такие попадают в «Хвосты», если итог хода заканчивается просьбой.
+    /// The app considers the session waiting for an answer. Compared with its own list on 2026-12-24: of 17
+    /// sessions the app marks as needing an answer, this rule catches 15. It misses two live sessions:
+    /// their files hold no sign of it (one had not changed for 14 minutes, so this is not a timing race).
+    /// Pult puts those into "loose ends" if the turn result ends with a request.
     public static func asksNow(_ r: AppRecord) -> Bool {
         if r.hasStandingAsk {
-            // Вопрос привязан к реплике: висит, пока на него не ответят.
+            // The question is tied to a message: it stays until someone answers.
             if r.standingAskId != nil { return true }
-            // Старый формат без номера реплики: приложение снимает пометку, когда сессию открыли.
+            // The old format without a message id: the app clears the mark once the session is opened.
             guard let at = r.standingAskAt, let focus = r.lastFocusedAt else { return false }
             return focus < at
         }
-        // Вопроса-пометки нет, но итог хода заканчивается вопросом, и его ещё не открывали.
+        // There is no question mark-up, but the turn result ends with a question and has not been opened yet.
         if r.wrapUpAsksUser, let active = r.lastActivityAt {
             return (r.lastFocusedAt ?? .distantPast) < active
         }
         return false
     }
 
-    /// Строка «что нужно» для сессии приложения, которая ждёт ответа.
+    /// The "what is needed" line for an app session that waits for an answer.
     static func waitingText(record r: AppRecord, live: AgentRow?, transcripts: TranscriptReading) -> String {
         if live?.waitingFor == "permission prompt" {
             return TextTools.waitingLabel(live?.waitingFor)
         }
-        // 1. Приложение само выделило вопрос.
+        // 1. The app itself extracted the question.
         if let ask = TextTools.nonEmpty(r.answerBoxAsk) { return TextTools.clean(ask) }
 
         let cliIds = ([r.cliSessionId].compactMap { $0 } + r.priorCliSessionIds)
         if let askId = r.standingAskId {
-            // 2. Сводка описывает ту же реплику, где задан вопрос.
+            // 2. The summary describes the same message that holds the question.
             if askId == r.summaryUuid {
                 if let t = TextTools.nonEmpty(r.summaryNeedsAction) ?? TextTools.nonEmpty(r.wrapUpNeedsUser) {
                     return TextTools.clean(t)
                 }
             }
-            // 3. Сводка уже про другой ход: берём саму реплику с вопросом.
+            // 3. The summary is already about another turn: take the message with the question itself.
             if let raw = transcripts.messageText(cliSessionIds: cliIds, uuid: askId),
                let ask = TextTools.extractAsk(raw) {
                 return ask
@@ -63,19 +63,19 @@ public enum Rules {
                     ?? TextTools.nonEmpty(r.wrapUpNeedsUser) {
             return TextTools.clean(t)
         }
-        // Живая сессия ждёт прямо сейчас: вопрос в её последней реплике.
+        // A live session waits right now: the question is in its last message.
         if live?.isWaiting == true, let cli = live?.sessionId ?? r.cliSessionId,
            let raw = transcripts.lastAssistantText(cliSessionId: cli),
            let ask = TextTools.extractAsk(raw) {
             return ask
         }
         if live?.isWaiting == true { return TextTools.waitingLabel(live?.waitingFor) }
-        // 4. Ничего не нашли.
+        // 4. Nothing found.
         return L("открой, чтобы увидеть вопрос", "open it to see the question")
     }
 }
 
-/// Собирает из сырых данных список сессий. Чистая функция: ничего не читает и не пишет.
+/// Builds the list of sessions from raw data. A pure function: reads and writes nothing.
 public func buildSnapshot(_ raw: RawInputs) -> Snapshot {
     var warnings = raw.warnings
     let agents = raw.agents ?? []
@@ -97,7 +97,7 @@ public func buildSnapshot(_ raw: RawInputs) -> Snapshot {
     var registryByHost: [String: RegistryRecord] = [:]
     for r in raw.registry {
         registryByPid[r.pid] = r
-        // Учитываем только записи живых процессов: файлы умерших могут остаться на диске.
+        // Only entries of live processes count: files of dead ones may stay on disk.
         let alive = agentByPid[r.pid] != nil || (r.sessionId.map { agentBySession[$0] != nil } ?? false)
         if alive, let host = r.hostSessionId { registryByHost[host] = r }
     }
@@ -106,7 +106,7 @@ public func buildSnapshot(_ raw: RawInputs) -> Snapshot {
     var used = Set<String>()
     var sessions: [SessionInfo] = []
 
-    // 1. Сессии приложения.
+    // 1. App sessions.
     for rec in raw.appRecords {
         var live: AgentRow?
         var reg: RegistryRecord?
@@ -121,7 +121,7 @@ public func buildSnapshot(_ raw: RawInputs) -> Snapshot {
         if rec.isArchived || rec.isSideChat { continue }
         let recent = (rec.lastActivityAt ?? .distantPast) >= cutoff
         let state = Rules.state(live: live, record: rec)
-        // Ждущая сессия нужна в списке, сколько бы она ни ждала: приложение её тоже держит.
+        // A waiting session stays in the list no matter how long it waits: the app keeps it too.
         guard live != nil || recent || state == .waiting else { continue }
         var text: String?
         var isRequest = false
@@ -157,13 +157,13 @@ public func buildSnapshot(_ raw: RawInputs) -> Snapshot {
         ))
     }
 
-    // 2. Живые сессии без записи приложения: терминал и фон.
+    // 2. Live sessions without an app record: terminal and background.
     for a in agents where !used.contains(key(a)) {
         let reg = a.pid.flatMap { registryByPid[$0] }
         var state = Rules.state(live: a, record: nil)
         let lastReply = a.sessionId.flatMap { raw.transcripts.lastAssistantText(cliSessionId: $0) }
         let lastSaid = lastReply.flatMap { TextTools.extractAsk($0) }
-        // У терминала нет пометки «задан вопрос», как у приложения. Стоит и закончила вопросом: хвост.
+        // Terminals have no "question asked" mark like the app does. Stopped and ended with a question: a loose end.
         if state == .other, let lastReply, TextTools.endsWithQuestion(lastReply) { state = .tail }
         var text: String?
         var isRequest = false

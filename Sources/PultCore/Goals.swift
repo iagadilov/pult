@@ -1,6 +1,6 @@
 import Foundation
 
-/// Задача внутри цели: строка с галочкой.
+/// A task inside a goal: a line with a checkbox.
 public struct GoalTask: Codable, Equatable, Identifiable {
     public var id: String
     public var goal: String
@@ -14,7 +14,7 @@ public struct GoalTask: Codable, Equatable, Identifiable {
         self.done = done; self.createdAt = createdAt; self.doneAt = doneAt
     }
 
-    // Читаем терпимо, как и остальные пометки.
+    // Read leniently, like the rest of the marks.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
@@ -26,17 +26,17 @@ public struct GoalTask: Codable, Equatable, Identifiable {
     }
 }
 
-/// Чем закончилась правка цели или задачи.
+/// The outcome of editing a goal or a task.
 public enum GoalEditResult: Equatable {
     case ok
-    case empty       // пустое название
-    case duplicate   // такая цель уже есть
-    case reserved    // «Без цели» занято под кучу неразобранного
-    case missing     // цели или задачи с таким именем нет
+    case empty       // empty name
+    case duplicate   // this goal already exists
+    case reserved    // "No goal" is reserved for the unsorted pile
+    case missing     // no goal or task with this name
 }
 
-/// Всё, что нужно, чтобы вернуть удалённую цель на место: её строка, галочка,
-/// привязки сессий, правила по папкам и задачи. Остальные пометки не трогаются.
+/// Everything needed to put a deleted goal back: its position, checkbox,
+/// session links, folder rules and tasks. Other marks are left alone.
 public struct GoalBackup: Equatable {
     public struct Rule: Equatable { public var index: Int; public var rule: FolderRule }
     public struct Task: Equatable { public var index: Int; public var task: GoalTask }
@@ -47,7 +47,7 @@ public struct GoalBackup: Equatable {
     public var goalOf: [String: String]
     public var rules: [Rule]
     public var tasks: [Task]
-    public var focus: GoalFocus?     // был ли на этой цели фокус
+    public var focus: GoalFocus?     // whether this goal was in focus
 }
 
 public struct TaskBackup: Equatable {
@@ -56,7 +56,7 @@ public struct TaskBackup: Equatable {
 }
 
 extension Overlay {
-    /// Название без переносов и лишних пробелов, не длиннее `limit` знаков.
+    /// A name without line breaks or extra spaces, at most `limit` characters.
     public static func cleanTitle(_ raw: String, limit: Int = 120) -> String {
         let parts = raw.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
         let joined = parts.joined(separator: " ")
@@ -74,18 +74,18 @@ extension Overlay {
         return .ok
     }
 
-    // MARK: цвет цели
+    // MARK: goal color
 
-    /// Сколько цветов в палитре целей.
+    /// How many colors the goal palette has.
     public static let goalPalette = 8
 
-    /// Номер цвета цели. Пока свой не записан, берём по месту в списке.
+    /// Color number of a goal. Until it has its own, use its position in the list.
     public func colorIndex(of name: String) -> Int {
         goalColor[name] ?? (goals.firstIndex(of: name) ?? 0) % Overlay.goalPalette
     }
 
-    /// Закрепляет за каждой целью свой цвет: первый свободный, а когда свободных нет, самый редкий.
-    /// После этого удаление или перестановка одной цели не перекрашивает остальные.
+    /// Gives every goal its own color: the first free one or, when none is free, the least used.
+    /// After that, deleting or moving one goal does not recolor the others.
     public mutating func assignGoalColors() {
         for name in goals where goalColor[name] == nil {
             var used = [Int](repeating: 0, count: Overlay.goalPalette)
@@ -94,7 +94,7 @@ extension Overlay {
         }
     }
 
-    // MARK: цели
+    // MARK: goals
 
     public var openGoals: [String] { goals.filter { goalsDone[$0] == nil } }
     public var doneGoals: [String] {
@@ -114,7 +114,7 @@ extension Overlay {
         return .ok
     }
 
-    /// Переименование одной правкой: сама цель, привязки сессий, правила по папкам, задачи, галочка.
+    /// Renames in one edit: the goal itself, session links, folder rules, tasks, checkbox.
     @discardableResult
     public mutating func renameGoal(_ old: String, to raw: String) -> GoalEditResult {
         guard let i = goals.firstIndex(of: old) else { return .missing }
@@ -132,7 +132,7 @@ extension Overlay {
         return .ok
     }
 
-    /// Удаляет цель со всем, что на неё ссылается, и отдаёт копию для «Вернуть».
+    /// Deletes a goal with everything that refers to it and returns a copy for Undo.
     @discardableResult
     public mutating func removeGoal(_ name: String) -> GoalBackup? {
         guard let i = goals.firstIndex(of: name) else { return nil }
@@ -155,14 +155,14 @@ extension Overlay {
         return backup
     }
 
-    /// Возвращает удалённую цель. Если за это время появилась цель с тем же именем, ничего не делает.
+    /// Restores a deleted goal. Does nothing if a goal with the same name has appeared since.
     @discardableResult
     public mutating func restoreGoal(_ b: GoalBackup) -> Bool {
         guard nameCheck(b.name) == .ok else { return false }
         goals.insert(b.name, at: min(b.index, goals.count))
         if let at = b.doneAt { goalsDone[b.name] = at }
         if let c = b.color { goalColor[b.name] = c }
-        // Сессию, которую за это время привязали к другой цели, не перетягиваем обратно.
+        // A session that was moved to another goal in the meantime is not pulled back.
         for (session, goal) in b.goalOf where goalOf[session] == nil { goalOf[session] = goal }
         for r in b.rules { folderRules.insert(r.rule, at: min(r.index, folderRules.count)) }
         for t in b.tasks where !tasks.contains(where: { $0.id == t.task.id }) {
@@ -172,16 +172,16 @@ extension Overlay {
         return true
     }
 
-    /// Галочка на самой цели: закрыта или снова в работе.
+    /// The checkbox on the goal itself: done, or in progress again.
     public mutating func setGoalDone(_ name: String, _ done: Bool, now: Date) {
         guard goals.contains(name) else { return }
         goalsDone[name] = done ? now : nil
         if done, goalFocus?.goal == name { goalFocus = nil }
     }
 
-    // MARK: фокус по цели
+    // MARK: goal focus
 
-    /// Начинает фокус. Закрытую или несуществующую цель держать нельзя.
+    /// Starts a focus. A done or missing goal cannot be held.
     @discardableResult
     public mutating func startFocus(on goal: String, minutes: Int, now: Date) -> Bool {
         guard goals.contains(goal), !isGoalDone(goal), minutes > 0 else { return false }
@@ -189,7 +189,7 @@ extension Overlay {
         return true
     }
 
-    /// Меняет цель посреди фокуса: время окончания остаётся прежним.
+    /// Switches the goal in the middle of a focus: the end time stays the same.
     @discardableResult
     public mutating func switchFocus(to goal: String, now: Date) -> Bool {
         guard let f = goalFocus, f.until > now, goals.contains(goal), !isGoalDone(goal) else { return false }
@@ -197,14 +197,14 @@ extension Overlay {
         return true
     }
 
-    /// Двигает цель вверх или вниз среди открытых.
+    /// Moves a goal up or down among the open ones.
     public mutating func moveGoal(_ name: String, by delta: Int) {
         guard delta != 0, let from = goals.firstIndex(of: name) else { return }
         var i = from
         var left = abs(delta)
         while left > 0 {
             var j = i + (delta > 0 ? 1 : -1)
-            // Закрытые цели в списке не видны: перешагиваем через них.
+            // Done goals are not visible in the list: step over them.
             while goals.indices.contains(j), goalsDone[goals[j]] != nil { j += delta > 0 ? 1 : -1 }
             guard goals.indices.contains(j) else { break }
             goals.swapAt(i, j)
@@ -213,9 +213,9 @@ extension Overlay {
         }
     }
 
-    // MARK: задачи
+    // MARK: tasks
 
-    /// Задачи цели: сначала несделанные в порядке добавления, потом сделанные, свежие сверху.
+    /// Tasks of a goal: open ones first in the order they were added, then done ones, newest on top.
     public func tasks(of goal: String) -> [GoalTask] {
         let mine = tasks.filter { $0.goal == goal }
         let open = mine.filter { !$0.done }

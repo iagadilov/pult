@@ -1,16 +1,16 @@
 import Foundation
 
-/// Одна строка из `claude agents --json`: живая сессия (приложение, терминал или фон).
+/// One row of `claude agents --json`: a live session (app, terminal or background).
 public struct AgentRow: Equatable {
     public var pid: Int?
-    public var bgId: String?        // короткий номер фоновой сессии для `claude attach`
-    public var sessionId: String?   // номер сессии Claude Code (он же имя файла транскрипта)
+    public var bgId: String?        // short id of a background session, for `claude attach`
+    public var sessionId: String?   // Claude Code session id (also the transcript file name)
     public var cwd: String
     public var kind: String         // interactive / background
     public var name: String
     public var status: String?      // idle / busy / waiting / shell
     public var waitingFor: String?  // «permission prompt», «input needed»
-    public var state: String?       // у фоновых: blocked и т.п.
+    public var state: String?       // background sessions only: blocked and so on
     public var startedAt: Date?
 
     public init(
@@ -23,11 +23,11 @@ public struct AgentRow: Equatable {
         self.waitingFor = waitingFor; self.state = state; self.startedAt = startedAt
     }
 
-    /// Ждёт человека: открытый запрос (разрешение, ввод) либо фоновая сессия в состоянии blocked.
+    /// Waits for a person: an open request (permission, input) or a background session in the blocked state.
     public var isWaiting: Bool { status == "waiting" || (status == nil && state == "blocked") }
     public var isBusy: Bool { status == "busy" }
 
-    /// Разбирает вывод команды. Незнакомые и битые строки пропускает, а не падает.
+    /// Parses the command output. Unknown and broken rows are skipped, never fatal.
     public static func parse(_ data: Data) -> [AgentRow] {
         guard let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
         return raw.map { d in
@@ -47,7 +47,7 @@ public struct AgentRow: Equatable {
     }
 }
 
-/// Мелкие помощники для чтения чужого JSON, где типы могут плавать.
+/// Small helpers for reading someone else's JSON, where types may drift.
 public enum JSONValue {
     public static func int(_ v: Any?) -> Int? {
         if let n = v as? NSNumber { return n.intValue }
@@ -61,7 +61,7 @@ public enum JSONValue {
         return nil
     }
 
-    /// Время в миллисекундах с 1970 года.
+    /// Time in milliseconds since 1970.
     public static func dateMs(_ v: Any?) -> Date? {
         guard let ms = double(v), ms > 0 else { return nil }
         return Date(timeIntervalSince1970: ms / 1000)
@@ -83,8 +83,8 @@ public struct CommandResult {
 }
 
 public enum ClaudeCLI {
-    /// Ищем `claude` по полным путям. У приложения, запущенного из Finder или при входе,
-    /// PATH не тот, что в терминале, поэтому на поиск по PATH полагаться нельзя.
+    /// Looks for `claude` by full path. An app started from Finder or at login
+    /// has a different PATH from the terminal, so PATH cannot be trusted here.
     public static func locate(home: String = NSHomeDirectory()) -> String? {
         let candidates = [
             home + "/.local/bin/claude",
@@ -95,7 +95,7 @@ public enum ClaudeCLI {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    /// Запускает программу аргументами (без оболочки) и ждёт не дольше `timeout` секунд.
+    /// Runs a program with plain arguments (no shell) and waits no longer than `timeout` seconds.
     public static func run(
         _ path: String, _ args: [String], cwd: String? = nil, timeout: TimeInterval = 5
     ) -> CommandResult {

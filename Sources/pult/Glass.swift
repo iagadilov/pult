@@ -1,13 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Фон островка. Свёрнутый и строка события чёрные, чтобы сливаться с чёлкой.
-/// Раскрытый сверху чёрный, а ниже чёлки переходит в стекло: видно, что под панелью.
+/// Island background. The collapsed island and the event line are black, to blend with the notch.
+/// The open panel is black at the top and turns into glass below the notch, so you see what is under it.
 struct IslandBackdrop: View {
     var expanded: Bool
     var glass: Bool
     var radius: CGFloat
-    /// Доля высоты, которую занимает сама чёлка: на ней фон всегда чёрный.
+    /// Share of the height taken by the notch itself: the background there is always black.
     var notchShare: CGFloat
 
     var body: some View {
@@ -15,8 +15,8 @@ struct IslandBackdrop: View {
             if expanded, glass {
                 GlassLayer(radius: radius).transition(.opacity)
             }
-            // Затемнение поверх стекла. Без него белый текст пропадал бы над белым окном.
-            // Число точек градиента одинаковое во всех видах, поэтому чёрный плавно растворяется в стекло.
+            // Dimming over the glass. Without it white text would vanish over a white window.
+            // The gradient has the same number of stops in every mode, so black dissolves smoothly into glass.
             IslandShape(radius: radius).fill(LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom))
         }
     }
@@ -34,16 +34,16 @@ struct IslandBackdrop: View {
 }
 
 enum GlassTone {
-    /// Плотность затемнения под вкладками и внизу панели. Подобрана по худшему случаю: белое окно под панелью.
-    /// Простое размытие на macOS 14 и 15 светлее системного стекла, поэтому там затемнение плотнее.
+    /// Density of the dimming under the tabs and at the bottom. Tuned for the worst case: a white window below.
+    /// The plain blur on macOS 14 and 15 is lighter than system glass, so the dimming is denser there.
     static var upper: Double { GlassLayer.isSystemGlass ? 0.44 : 0.60 }
     static var lower: Double { GlassLayer.isSystemGlass ? 0.24 : 0.48 }
 }
 
-/// Само стекло: на macOS 26 системное, на 14 и 15 размытие фона под окном.
+/// The glass itself: system glass on macOS 26, a blur of what is behind the window on 14 and 15.
 struct GlassLayer: View {
     var radius: CGFloat
-    /// Для проверки запасного вида на новой системе.
+    /// To check the fallback look on a new system.
     static var forceFallback = false
     static var isSystemGlass: Bool {
         #if compiler(>=6.2)
@@ -53,7 +53,7 @@ struct GlassLayer: View {
     }
 
     var body: some View {
-        // Старый Xcode не знает системного стекла: тогда собираем сразу запасной вид.
+        // An old Xcode does not know system glass: build only the fallback then.
         #if compiler(>=6.2)
         if #available(macOS 26, *), !Self.forceFallback {
             Color.clear.glassEffect(.regular.tint(Color.black.opacity(0.20)), in: IslandShape(radius: radius))
@@ -66,7 +66,7 @@ struct GlassLayer: View {
     }
 }
 
-/// Размытие того, что под окном. `state = .active`: панель почти никогда не активна, а размытие нужно всегда.
+/// Blurs what is behind the window. `state = .active`: the panel is almost never active, but always needs blur.
 struct BlurBehind: NSViewRepresentable {
     var radius: CGFloat
 
@@ -81,7 +81,7 @@ struct BlurBehind: NSViewRepresentable {
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) { view.maskImage = Self.mask(radius) }
 
-    /// Растягиваемая маска: верх прямой, нижние углы скруглены. Обычная обрезка на такое размытие не действует.
+    /// A stretchable mask: straight top, rounded bottom corners. Ordinary clipping does not affect this blur.
     private static func mask(_ r: CGFloat) -> NSImage {
         let side = r * 2 + 1
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
@@ -96,8 +96,8 @@ struct BlurBehind: NSViewRepresentable {
 }
 
 extension View {
-    /// Гасит правый край, когда поверх него появляются кнопки. Сам текст не сдвигается,
-    /// а подложка под кнопками не нужна: на стекле она выглядела бы заплаткой.
+    /// Fades the right edge when buttons appear over it. The text itself does not move,
+    /// and the buttons need no backing: on glass it would look like a patch.
     @ViewBuilder
     func clearTrailing(_ width: CGFloat, when active: Bool) -> some View {
         mask {

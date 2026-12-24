@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 import PultCore
 
-/// Окно-островок: без рамки, выше строки меню, не активирует приложение.
+/// The island window: borderless, above the menu bar, does not activate the app.
 final class IslandPanel: NSPanel {
-    /// Клавиатуру берём только в раскрытом виде (Esc, поле ответа).
+    /// Takes the keyboard only when open (Esc, input field).
     var allowKey = false
 
     override var canBecomeKey: Bool { allowKey }
     override var canBecomeMain: Bool { false }
 
-    /// Система по умолчанию сдвигает окна под строку меню. Нам нужно ровно в неё.
+    /// By default the system moves windows below the menu bar. We need to be right in it.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
     init() {
@@ -20,8 +20,8 @@ final class IslandPanel: NSPanel {
             backing: .buffered,
             defer: false
         )
-        // Порядок важен: isFloatingPanel сам ставит уровень «плавающего» окна (ниже строки меню),
-        // поэтому свой уровень задаём после него.
+        // The order matters: isFloatingPanel sets the floating window level itself (below the menu bar),
+        // so our own level goes after it.
         isFloatingPanel = true
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -34,19 +34,19 @@ final class IslandPanel: NSPanel {
         isReleasedWhenClosed = false
         becomesKeyOnlyIfNeeded = true
         animationBehavior = .none
-        // Панель всегда чёрная: меню, курсор в поле и подсказки тоже берём тёмные.
+        // The panel is always dark: menus, the text cursor and tooltips use the dark look too.
         appearance = NSAppearance(named: .darkAqua)
         title = L("Пульт", "Pult")
     }
 }
 
-/// SwiftUI-содержимое, которое принимает первый же клик, даже когда окно не в фокусе.
+/// SwiftUI content that accepts the very first click even when the window is not focused.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 extension NSScreen {
-    /// Экран с чёлкой, а если ноутбук закрыт, то основной.
+    /// The screen with a notch or, if the laptop is closed, the main one.
     static var notchHome: NSScreen? {
         screens.first { $0.safeAreaInsets.top > 0 } ?? main ?? screens.first
     }
@@ -62,8 +62,8 @@ extension NSScreen {
     }
 }
 
-/// Получает движения мыши над островком, даже когда окно не в фокусе. Отдельный объект,
-/// чтобы не мешать собственному слежению SwiftUI за наведением на строки.
+/// Receives mouse moves over the island even when the window is not focused. A separate object,
+/// so it does not interfere with SwiftUI's own hover tracking of rows.
 final class HoverTracker: NSResponder {
     var onMove: (() -> Void)?
     override func mouseEntered(with event: NSEvent) { onMove?() }
@@ -71,7 +71,7 @@ final class HoverTracker: NSResponder {
     override func mouseMoved(with event: NSEvent) { onMove?() }
 }
 
-/// Держит окно на месте и переключает его вид.
+/// Keeps the window in place and switches its mode.
 @MainActor
 final class IslandController {
     let panel = IslandPanel()
@@ -81,10 +81,10 @@ final class IslandController {
     private var keyMonitor: Any?
     private var peekTimer: Timer?
     private var shrinkTimer: Timer?
-    /// Приложение, у которого панель забрала клавиатуру: ему её и возвращаем.
+    /// The app the panel took the keyboard from: it goes back there.
     private var appBeforeKey: NSRunningApplication?
 
-    // Наведение.
+    // Hover.
     private let tracker = HoverTracker()
     private var hoverLogic = HoverLogic()
     private var hoverMonitors: [Any] = []
@@ -122,7 +122,7 @@ final class IslandController {
         ) { [weak self] _ in
             Task { @MainActor in self?.applyMode() }
         }
-        // Пока открыто меню строки, мышь законно уходит за край панели.
+        // While a row menu is open, the mouse may leave the panel.
         center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.menuOpen = true }
         }
@@ -136,7 +136,7 @@ final class IslandController {
         panel.orderFrontRegardless()
     }
 
-    /// Пересчитывает рамку под текущий вид и экран.
+    /// Recomputes the frame for the current mode and screen.
     func applyMode() {
         guard let screen = NSScreen.notchHome else { return }
         let geo = screen.notchGeometry
@@ -147,9 +147,9 @@ final class IslandController {
 
         if model.mode == .expanded {
             if model.hoverOpened {
-                // Раскрыта наведением: клавиатуру не берём, иначе перехватили бы набор текста
-                // в том окне, где человек сейчас печатает. Сюда же приходим после правки в поле:
-                // тогда клавиатуру возвращаем тому, у кого взяли.
+                // Opened by hover: do not take the keyboard, or we would intercept typing
+                // in the window the person is working in. We also get here after an edit in the field:
+                // then the keyboard goes back to whoever had it.
                 releaseKey(handBack: true)
             } else {
                 takeKey()
@@ -157,8 +157,8 @@ final class IslandController {
             installDismissMonitors()
         } else {
             removeDismissMonitors()
-            // Возвращаем клавиатуру, только если человек сам вышел клавишей. После клика в другое окно,
-            // открытия сессии или карты впереди уже то, что он выбрал: тянуть назад прежнее нельзя.
+            // Return the keyboard only if the person left with a key. After a click in another window,
+            // or after opening a session or the map, what they chose is already in front: do not pull back the old app.
             releaseKey(handBack: model.handBackOnCollapse)
             if wasExpanded { hoverLogic.didCollapse() }
         }
@@ -168,8 +168,8 @@ final class IslandController {
         panel.orderFrontRegardless()
     }
 
-    /// Окно растёт сразу, а сжимается после того, как островок доиграл сворачивание:
-    /// иначе край окна обрезал бы его на полпути.
+    /// The window grows at once but shrinks only after the island finishes closing:
+    /// otherwise the window edge would cut it halfway.
     private func resize(to target: NSRect) {
         shrinkTimer?.invalidate()
         shrinkTimer = nil
@@ -184,7 +184,7 @@ final class IslandController {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.shrinkTimer = nil
-                // За это время вид мог снова смениться: берём рамку под то, что сейчас на экране.
+                // The mode may have changed again meanwhile: use the frame for what is on screen now.
                 if let geo = self.model.geometry {
                     let now = islandLayout(geometry: geo, mode: self.model.mode, metrics: self.model.metrics).panel
                     self.panel.setFrame(now, display: true, animate: false)
@@ -193,7 +193,7 @@ final class IslandController {
         }
     }
 
-    // MARK: клавиатура: взять и вернуть
+    // MARK: keyboard: take and return
 
     private func takeKey() {
         if !panel.isKeyWindow {
@@ -204,8 +204,8 @@ final class IslandController {
         panel.makeKey()
     }
 
-    /// Панель перестаёт слушать клавиатуру. `handBack`: вернуть её приложению, у которого взяли.
-    /// Без этого после Esc набор текста уходил бы в никуда, пока человек не кликнет в своё окно.
+    /// The panel stops listening to the keyboard. `handBack`: return it to the app it was taken from.
+    /// Without this, typing after Esc would go nowhere until the person clicks their window.
     private func releaseKey(handBack: Bool) {
         let wasKey = panel.isKeyWindow
         if wasKey { panel.resignKey() }
@@ -219,13 +219,13 @@ final class IslandController {
     var keyReturnTarget: String { appBeforeKey?.bundleIdentifier ?? "" }
     var fieldIsEditing: Bool { panel.firstResponder is NSText }
 
-    // MARK: наведение
+    // MARK: hover
 
-    /// Включает и выключает слежение за мышью вслед за настройкой.
+    /// Turns mouse tracking on and off along with the setting.
     func syncHover() {
         let want = model.overlay.hoverExpand
         if want, hoverMonitors.isEmpty {
-            // Движения мыши в других приложениях. Доступ «Универсальный доступ» для этого не нужен.
+            // Mouse moves in other apps. This does not need the Accessibility permission.
             if let m = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved], handler: { [weak self] _ in
                 MainActor.assumeIsolated { self?.hoverTick(fromEvent: true) }
             }) { hoverMonitors.append(m) }
@@ -239,8 +239,8 @@ final class IslandController {
             hoverTimer?.invalidate()
             hoverTimer = nil
             hoverLogic = HoverLogic()
-            // Наведение выключили из самой панели: закрепляем её, иначе она осталась бы висеть
-            // без клавиатуры и без правила «мышь ушла, сворачиваем».
+            // Hover was turned off from the panel itself: pin it, otherwise it would stay up
+            // without the keyboard and without the "mouse left, close" rule.
             if model.hoverOpened, model.mode == .expanded {
                 model.hoverOpened = false
                 applyMode()
@@ -248,16 +248,16 @@ final class IslandController {
         }
     }
 
-    /// Один шаг: смотрим, где мышь, и решаем, раскрыть, свернуть или спросить ещё раз позже.
+    /// One step: see where the mouse is and decide to open, close or ask again later.
     func hoverTick(fromEvent: Bool = false) {
         guard model.overlay.hoverExpand else { return }
         if fromEvent { hoverEvents += 1 }
         let mouse = NSEvent.mouseLocation
         let expanded = model.mode == .expanded
         let frame = panel.frame
-        // Раскрывает только сама полоса у чёлки (свёрнутый островок), а не всплывшая строка события.
+        // Only the strip at the notch (the collapsed island) opens it, not the event line that popped up.
         let hot = model.geometry.map { islandLayout(geometry: $0, mode: .collapsed, metrics: model.metrics).panel } ?? frame
-        // Верхний край включаем: у самой кромки экрана координата мыши равна высоте экрана.
+        // The top edge is included: at the very edge of the screen the mouse coordinate equals the screen height.
         let insideHot = !expanded
             && mouse.x >= hot.minX && mouse.x <= hot.maxX
             && mouse.y >= hot.minY && mouse.y <= hot.maxY
@@ -286,15 +286,15 @@ final class IslandController {
             break
         }
         if let after = step.recheckAfter {
-            // Мышь могла остановиться: без новых событий проверяем сами по таймеру.
+            // The mouse may have stopped: with no new events, check by timer.
             hoverTimer = Timer.scheduledTimer(withTimeInterval: after + 0.02, repeats: false) { [weak self] _ in
                 Task { @MainActor in self?.hoverTick() }
             }
         }
     }
 
-    /// Для проверки: раскрывает панель так же, как наведение, и держит её несколько секунд,
-    /// даже если мышь далеко. Потом действует обычное правило «мышь ушла, сворачиваем».
+    /// For testing: opens the panel the way hover does and holds it for a few seconds,
+    /// even if the mouse is far away. Then the usual "mouse left, close" rule applies.
     func debugHoverOpen(hold: TimeInterval = 6) {
         if model.mode == .expanded { model.collapse("debug") }
         holdUntil = Date().addingTimeInterval(hold)
@@ -305,7 +305,7 @@ final class IslandController {
         }
     }
 
-    /// Показывает строку события на несколько секунд. Раскрытую панель не трогает.
+    /// Shows the event line for a few seconds. Leaves an open panel alone.
     func peek(seconds: TimeInterval = 6) {
         guard model.mode != .expanded else { return }
         model.mode = .peek
@@ -313,19 +313,19 @@ final class IslandController {
         peekTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.model.mode == .peek else { return }
-                // Мышь уже на строке события: человек тянется к кнопке, не убираем её из-под руки.
+                // The mouse is already on the event line: the person is reaching for a button, do not take it away.
                 if self.panel.frame.contains(NSEvent.mouseLocation) { self.peek(seconds: 2); return }
                 self.model.collapse("peek-end")
             }
         }
     }
 
-    // MARK: клавиши и клик мимо
+    // MARK: keys and clicks outside
 
-    /// Клавиши раскрытой панели. Работают, только когда панель держит клавиатуру.
+    /// Keys of the open panel. They work only while the panel holds the keyboard.
     private func handleKey(_ event: NSEvent) -> Bool {
         guard model.mode == .expanded, panel.isKeyWindow else { return false }
-        // Идёт набор в поле: все клавиши его, включая цифры, стрелки, Backspace, Enter и Esc.
+        // Typing in the field: all keys belong to it, including digits, arrows, Backspace, Enter and Esc.
         if panel.firstResponder is NSText { return false }
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         if model.tab == .goals {
@@ -333,26 +333,26 @@ final class IslandController {
             case 53: model.collapse("esc")                         // Esc
             case 125: model.moveSelection(1)
             case 126: model.moveSelection(-1)
-            case 36, 76, 49: model.openSelected()                  // Enter, пробел: раскрыть цель
+            case 36, 76, 49: model.openSelected()                  // Enter, space: expand a goal
             case 124: model.cycleTab(1)
             case 123: model.cycleTab(-1)
             case 48: model.cycleTab(event.modifierFlags.contains(.shift) ? -1 : 1)
-            case 45: model.beginEdit(.newGoal)                     // N: новая цель
-            case 1: model.toggleSummary()                          // S: сводка
+            case 45: model.beginEdit(.newGoal)                     // N: new goal
+            case 1: model.toggleSummary()                          // S: status page
             default: return false
             }
             return true
         }
         switch event.keyCode {
         case 53: model.collapse("esc")                         // Esc
-        case 125: model.moveSelection(1)                       // вниз
-        case 126: model.moveSelection(-1)                      // вверх
+        case 125: model.moveSelection(1)                       // down
+        case 126: model.moveSelection(-1)                      // up
         case 36, 76: model.openSelected()                      // Enter
-        case 124: model.cycleTab(1)                            // вправо
-        case 123: model.cycleTab(-1)                           // влево
+        case 124: model.cycleTab(1)                            // right
+        case 123: model.cycleTab(-1)                           // left
         case 48: model.cycleTab(event.modifierFlags.contains(.shift) ? -1 : 1)   // Tab
-        case 1: model.toggleSummary()                          // S: сводка
-        case 51: model.closeSelected()                         // Backspace: «закрыто» для выбранной
+        case 1: model.toggleSummary()                          // S: status page
+        case 51: model.closeSelected()                         // Backspace: mark the selected one done
         default:
             guard let text = event.charactersIgnoringModifiers, let n = Int(text), (1...9).contains(n) else {
                 return false
@@ -364,11 +364,11 @@ final class IslandController {
 
     private func installDismissMonitors() {
         if outsideClickMonitor == nil {
-            // Клик в любом другом приложении сворачивает панель. Разрешений для этого не нужно.
+            // A click in any other app closes the panel. No permission is needed for this.
             outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
                 matching: [.leftMouseDown, .rightMouseDown]
             ) { [weak self] event in
-                // Кто послал клик: 0 у настоящей мыши и трекпада, номер процесса у программного клика.
+                // Who sent the click: 0 for a real mouse or trackpad, a process id for a synthetic click.
                 let pid = event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) ?? 0
                 let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -99
                 let at = NSEvent.mouseLocation
@@ -382,7 +382,7 @@ final class IslandController {
             }
         }
         if insideClickMonitor == nil {
-            // Клик по своему же обычному окну (карта по целям) тоже сворачивает панель.
+            // A click in our own regular window (the goal map) closes the panel too.
             insideClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
                 if let w = event.window, w !== self?.panel, w.styleMask.contains(.titled) {
                     Task { @MainActor in self?.model.collapse("click-own-window") }

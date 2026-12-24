@@ -78,7 +78,11 @@ Your goals, marks and time log live in `~/.session-pult/`, next to `health.json`
 - Time per goal counts Claude app tabs only. Terminals do not say which tab is open.
 - In terminals other than Warp, Terminal and iTerm2 a click brings the app forward but does not pick the tab.
 - `claude` is looked up in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `~/.claude/local`. If yours lives elsewhere (nvm, for example), Pult says “claude was not found”; a symlink in `~/.local/bin` fixes it.
-- Code comments are in Russian for now.
+
+## Contribute
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[good first issues](https://github.com/iagadilov/pult/labels/good%20first%20issue).
 
 ## Develop
 

@@ -13,7 +13,7 @@ final class FocusTests: XCTestCase {
         return o
     }
 
-    // MARK: пометка фокуса
+    // MARK: focus mark
 
     func testStartSwitchAndEndTime() {
         var o = overlay()
@@ -50,7 +50,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(old.language, .ru)
         XCTAssertNil(old.goalFocus)
         XCTAssertEqual(Overlay().language, .auto)
-        XCTAssertEqual(Overlay.decode(Overlay().encoded())?.language, .auto)   // новый человек не съезжает на русский
+        XCTAssertEqual(Overlay.decode(Overlay().encoded())?.language, .auto)   // a new person does not slide back to Russian
     }
 
     func testTimeWithoutGoalMovesToLanguageFreeKey() throws {
@@ -60,7 +60,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(TimeLog.decode(log.encoded()), log)
     }
 
-    // MARK: журнал времени
+    // MARK: time log
 
     func testTimeGoesToGoalAndDay() {
         var log = TimeLog()
@@ -72,7 +72,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(log.seconds(goal: "Сайт", on: t0, calendar: cal), 20)
         XCTAssertEqual(log.total(on: t0, calendar: cal), 25)
         XCTAssertEqual(log.onGoal(in: focus), 10)
-        // Новый фокус считается с нуля.
+        // A new focus counts from zero.
         let next = GoalFocus(goal: "Продажи", startedAt: t0.addingTimeInterval(60), until: t0.addingTimeInterval(1500))
         XCTAssertEqual(log.onGoal(in: next), 0)
     }
@@ -89,7 +89,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(TimeLog.decode(log.encoded()), log)
     }
 
-    // MARK: напоминание
+    // MARK: nudge
 
     private func run(_ watch: inout FocusWatch, _ focus: GoalFocus?, _ steps: [(Double, String?)], canShow: Bool = true) -> [Double] {
         steps.compactMap { at, goal in
@@ -125,7 +125,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(w.step(now: t0.addingTimeInterval(70), focus: nil, openGoal: "Продажи", canShow: true), .none)
     }
 
-    // MARK: сводка
+    // MARK: status page
 
     func testSummaryGroupsByGoalWaitingFirst() {
         var o = overlay()

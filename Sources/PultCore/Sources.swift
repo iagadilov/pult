@@ -1,13 +1,13 @@
 import Foundation
 
-/// Чтение текстов реплик из транскриптов Claude Code (`~/.claude/projects/*/<id>.jsonl`).
-/// Файлы бывают по 50 МБ, поэтому отображаем их в память и ищем нужную строку, а не разбираем целиком.
+/// Reads message texts from Claude Code transcripts (`~/.claude/projects/*/<id>.jsonl`).
+/// Files can be 50 MB, so they are memory-mapped and searched for one line instead of being parsed whole.
 public final class FileTranscripts: TranscriptReading {
     private let projectsDir: String
     private let lock = NSLock()
     private var pathCache: [String: (path: String?, checkedAt: Date)] = [:]
     private var messageCache: [String: String] = [:]
-    private var missedAt: [String: Date] = [:]   // реплику не нашли: не перечитываем большие файлы каждый опрос
+    private var missedAt: [String: Date] = [:]   // message not found: do not reread large files on every poll
     private var lastCache: [String: (stamp: String, text: String?)] = [:]
     private var dirs: (list: [String], at: Date) = ([], .distantPast)
 
@@ -23,7 +23,7 @@ public final class FileTranscripts: TranscriptReading {
     }
 
     private func path(for cliSessionId: String) -> String? {
-        // Номер сессии приходит из чужих файлов: не даём ему стать частью пути.
+        // The session id comes from files we do not own: never let it become part of a path.
         guard cliSessionId.range(of: #"^[A-Za-z0-9-]{8,64}$"#, options: .regularExpression) != nil else { return nil }
         if let hit = pathCache[cliSessionId] {
             if hit.path != nil || Date().timeIntervalSince(hit.checkedAt) < 60 { return hit.path }
@@ -73,7 +73,7 @@ public final class FileTranscripts: TranscriptReading {
             try? fh.seek(toOffset: offset)
             let data = (try? fh.readToEnd()) ?? Data()
             var lines = data.split(separator: 0x0A, omittingEmptySubsequences: true)
-            if offset > 0, !lines.isEmpty { lines.removeFirst() }   // первая строка могла обрезаться
+            if offset > 0, !lines.isEmpty { lines.removeFirst() }   // the first line may be cut off
             let marker = Data("\"type\":\"assistant\"".utf8)
             for line in lines.reversed() where line.range(of: marker) != nil {
                 if let t = Self.text(fromLine: Data(line)) { text = t; break }
@@ -83,8 +83,8 @@ public final class FileTranscripts: TranscriptReading {
         return text
     }
 
-    /// Текст из одной строки транскрипта: текстовые блоки реплики Claude,
-    /// а если их нет, вопрос из вызова инструмента (вопрос пользователю, утверждение плана).
+    /// Text from one transcript line: the text blocks of a Claude message
+    /// or, if there are none, the question from a tool call (a question to the user, a plan approval).
     static func text(fromLine line: Data) -> String? {
         guard let d = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               (d["type"] as? String) == "assistant",
@@ -110,7 +110,7 @@ public final class FileTranscripts: TranscriptReading {
     }
 }
 
-/// Читает всё с диска и из `claude agents --json`. Ничего не меняет.
+/// Reads everything from disk and from `claude agents --json`. Changes nothing.
 public final class LiveSources {
     public let home: String
     public let claudePath: String?
@@ -154,14 +154,14 @@ public final class LiveSources {
         }
     }
 
-    /// Записи приложения. Файл разбираем заново, только если он изменился с прошлого опроса.
+    /// App records. A file is parsed again only if it changed since the last poll.
     private func loadAppRecords(now: Date) -> ([AppRecord], String?) {
         let fm = FileManager.default
         let base = home + "/Library/Application Support/Claude/claude-code-sessions"
         guard fm.fileExists(atPath: base) else {
             return ([], L("папка сессий приложения Claude не найдена", "Claude app session folder was not found"))
         }
-        // Совсем старые файлы не трогаем. Запас большой: ждущую сессию показываем и через месяц.
+        // Very old files are skipped. The margin is wide: a waiting session is shown even after a month.
         let oldest = now.addingTimeInterval(-90 * 86400).timeIntervalSince1970
         var records: [AppRecord] = []
         var seen = Set<String>()
@@ -197,7 +197,7 @@ public final class LiveSources {
         }
         appCache = appCache.filter { seen.contains($0.key) }
 
-        // Одна сессия может лежать в двух папках (разные окружения): оставляем более свежую запись.
+        // One session may sit in two folders (different environments): keep the newer record.
         var newest: [String: AppRecord] = [:]
         for r in records {
             if let old = newest[r.sessionId],
@@ -213,7 +213,7 @@ public final class LiveSources {
     }
 }
 
-/// Хранилище своих пометок пульта.
+/// Storage of Pult's own marks.
 public final class OverlayStore {
     public let url: URL
 
@@ -222,8 +222,8 @@ public final class OverlayStore {
     public func load() -> Overlay {
         guard let data = try? Data(contentsOf: url) else { return Overlay() }
         if let o = Overlay.decode(data) { return o }
-        // Файл есть, но не читается (правка руками, сбой записи). Начинаем с чистого листа,
-        // а нечитаемый файл откладываем рядом: следующая запись иначе стёрла бы цели и привязки.
+        // The file exists but cannot be read (a manual edit, a failed write). Start from scratch
+        // and put the unreadable file aside: otherwise the next save would erase goals and links.
         if !data.isEmpty {
             let aside = url.deletingPathExtension().appendingPathExtension("broken.json")
             try? data.write(to: aside, options: .atomic)
@@ -237,7 +237,7 @@ public final class OverlayStore {
 }
 
 public enum AtomicFile {
-    /// Запись через временный файл и переименование: читатель не увидит половину файла.
+    /// Writes through a temporary file and a rename: a reader never sees half a file.
     public static func write(_ data: Data, to url: URL) {
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

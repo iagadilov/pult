@@ -1,0 +1,15 @@
+name: Idea
+description: Something Pult could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: When do you lose track of your sessions?
+      description: The situation first, the solution second.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

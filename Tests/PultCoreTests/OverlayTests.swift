@@ -26,7 +26,7 @@ final class OverlayTests: XCTestCase {
             session("t", .tail), session("w", .working), session("u", .unseen), session("o", .other),
         ])
         let b = makeBoard(snapshot: s, overlay: Overlay(), now: now)
-        // Сначала тот, чей процесс стоит прямо сейчас, потом самые свежие.
+        // First the one whose process is stopped right now, then the newest.
         XCTAssertEqual(b.waiting.map(\.id), ["livePrompt", "new", "old"])
         XCTAssertEqual(b.tails.count, 1)
         XCTAssertEqual(b.working.count, 1)
@@ -47,7 +47,7 @@ final class OverlayTests: XCTestCase {
     func testLaterHidesUntilTime() {
         var o = Overlay()
         o.later["a"] = now.addingTimeInterval(3600)
-        o.later["b"] = now.addingTimeInterval(-60)   // срок вышел
+        o.later["b"] = now.addingTimeInterval(-60)   // time is up
         let b = makeBoard(snapshot: snap([session("a", .waiting), session("b", .waiting)]), overlay: o, now: now)
         XCTAssertEqual(b.waiting.map(\.id), ["b"])
         XCTAssertEqual(b.laterCount, 1)
@@ -55,8 +55,8 @@ final class OverlayTests: XCTestCase {
 
     func testClosedHidesUntilNewActivity() {
         var o = Overlay()
-        o.closed["quiet"] = ago(5)     // закрыта после последней активности
-        o.closed["revived"] = ago(60)  // после закрытия сессия снова ожила
+        o.closed["quiet"] = ago(5)     // marked done after its last activity
+        o.closed["revived"] = ago(60)  // the session woke up after it was marked done
         let b = makeBoard(snapshot: snap([
             session("quiet", .tail, since: 30),
             session("revived", .waiting, since: 10),
@@ -103,7 +103,7 @@ final class OverlayTests: XCTestCase {
         XCTAssertEqual(out.map(\.sessionId), ["b"])
         XCTAssertEqual(out[0].text, "Сессия b: вопрос b")
 
-        // Тот же опрос ещё раз: повторов нет.
+        // The same poll again: no repeats.
         XCTAssertTrue(announcements(board: second, overlay: &o, now: now, firstPoll: false).isEmpty)
     }
 
@@ -124,7 +124,7 @@ final class OverlayTests: XCTestCase {
         o.quietUntil = now.addingTimeInterval(1500)
         let b = makeBoard(snapshot: snap([session("a", .waiting, since: 1)]), overlay: o, now: now)
         XCTAssertTrue(announcements(board: b, overlay: &o, now: now, firstPoll: false).isEmpty)
-        // После тихого режима то же ожидание заново не всплывает.
+        // After quiet mode the same wait does not pop up again.
         o.quietUntil = nil
         XCTAssertTrue(announcements(board: b, overlay: &o, now: now, firstPoll: false).isEmpty)
     }

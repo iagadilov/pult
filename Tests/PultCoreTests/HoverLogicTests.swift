@@ -27,8 +27,8 @@ final class HoverLogicTests: XCTestCase {
     func testPassingThroughDoesNotOpen() {
         var l = HoverLogic(openDelay: 0.3, closeDelay: 0.45)
         XCTAssertEqual(collapsed(&l, 0, inside: true), .none)
-        XCTAssertEqual(collapsed(&l, 0.08, inside: false), .none)   // ушла на верхний монитор
-        // Вернулась позже: отсчёт начинается заново, старое время не засчитывается.
+        XCTAssertEqual(collapsed(&l, 0.08, inside: false), .none)   // went to the display above
+        // Came back later: the countdown starts over, the old time does not count.
         XCTAssertEqual(collapsed(&l, 1.0, inside: true), .none)
         XCTAssertEqual(collapsed(&l, 1.1, inside: true), .none)
         XCTAssertEqual(collapsed(&l, 1.31, inside: true), .expand)
@@ -38,7 +38,7 @@ final class HoverLogicTests: XCTestCase {
         var l = HoverLogic(openDelay: 0.3, closeDelay: 0.45)
         XCTAssertEqual(open(&l, 0, inside: true), .none)
         XCTAssertEqual(open(&l, 1.0, inside: false), .none)
-        XCTAssertEqual(open(&l, 1.2, inside: true), .none)    // вернулась: отмена
+        XCTAssertEqual(open(&l, 1.2, inside: true), .none)    // came back: cancelled
         XCTAssertEqual(open(&l, 2.0, inside: false), .none)
         XCTAssertEqual(open(&l, 2.3, inside: false), .none)
         XCTAssertEqual(open(&l, 2.46, inside: false), .collapse)
@@ -48,7 +48,7 @@ final class HoverLogicTests: XCTestCase {
         var l = HoverLogic(openDelay: 0.3, closeDelay: 0.45)
         XCTAssertEqual(open(&l, 0, inside: false, menu: true), .none)
         XCTAssertEqual(open(&l, 5, inside: false, menu: true), .none)
-        // Меню закрылось, мышь всё ещё снаружи: отсчёт только начинается.
+        // The menu closed, the mouse is still outside: the countdown only starts now.
         XCTAssertEqual(open(&l, 5.1, inside: false), .none)
         XCTAssertEqual(open(&l, 5.6, inside: false), .collapse)
     }
@@ -61,11 +61,11 @@ final class HoverLogicTests: XCTestCase {
 
     func testClosingUnderTheCursorDoesNotReopen() {
         var l = HoverLogic(openDelay: 0.3, closeDelay: 0.45)
-        // Свернули кликом по самому островку: мышь всё ещё на нём.
+        // Closed with a click on the island itself: the mouse is still on it.
         l.didCollapse()
         XCTAssertEqual(collapsed(&l, 0, inside: true), .none)
         XCTAssertEqual(collapsed(&l, 2, inside: true), .none)
-        // Мышь ушла и вернулась: наведение снова работает.
+        // The mouse left and came back: hover works again.
         XCTAssertEqual(collapsed(&l, 3, inside: false), .none)
         XCTAssertEqual(collapsed(&l, 4, inside: true), .none)
         XCTAssertEqual(collapsed(&l, 4.3, inside: true), .expand)
@@ -77,7 +77,7 @@ final class HoverLogicTests: XCTestCase {
         XCTAssertEqual(collapsed(&l, 0.3, inside: true), .expand)
         XCTAssertEqual(open(&l, 0.4, inside: false), .none)
         XCTAssertEqual(open(&l, 0.9, inside: false), .collapse)
-        // Сразу после сворачивания мышь снова над островком: нужна новая задержка.
+        // Right after closing, the mouse is over the island again: a new delay is needed.
         XCTAssertEqual(collapsed(&l, 1.0, inside: true), .none)
         XCTAssertEqual(collapsed(&l, 1.31, inside: true), .expand)
     }

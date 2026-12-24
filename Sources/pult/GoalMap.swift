@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import PultCore
 
-/// Обычное окно с картой: цели, их счётчики и сессии.
+/// A regular window with the map: goals, their counters and sessions.
 @MainActor
 final class GoalMapWindow {
     private var window: NSWindow?
@@ -71,7 +71,7 @@ struct GoalMapView: View {
         .frame(minWidth: 660, minHeight: 420)
         .background(Color(nsColor: .windowBackgroundColor))
         .overlay(alignment: .bottom) {
-            // То же сообщение, что в панели: удаление цели можно вернуть и отсюда.
+            // The same message as in the panel: a deleted goal can be restored from here too.
             if let t = model.toast {
                 ToastView(text: t, actionTitle: model.toastActionTitle) { model.runToastAction() }
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
@@ -118,7 +118,7 @@ struct GoalCard: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
-            // В одну строку, если влезает; иначе в две. Длина зависит от языка и чисел.
+            // One line if it fits, otherwise two. The length depends on the language and the numbers.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { waitingCounters; workCounters }
                 VStack(alignment: .leading, spacing: 4) {

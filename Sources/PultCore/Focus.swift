@@ -1,6 +1,6 @@
 import Foundation
 
-/// Фокус по цели: какую цель держим и до какого времени.
+/// Goal focus: which goal we hold and until when.
 public struct GoalFocus: Codable, Equatable {
     public var goal: String
     public var startedAt: Date
@@ -12,7 +12,7 @@ public struct GoalFocus: Codable, Equatable {
 
     public func left(now: Date) -> TimeInterval { max(0, until.timeIntervalSince(now)) }
 
-    /// Доля прошедшего времени, от 0 до 1.
+    /// Share of the time that has passed, from 0 to 1.
     public func progress(now: Date) -> Double {
         let all = until.timeIntervalSince(startedAt)
         guard all > 0 else { return 1 }
@@ -20,16 +20,16 @@ public struct GoalFocus: Codable, Equatable {
     }
 }
 
-/// Сколько времени открыты сессии каждой цели, по дням. Живёт в `~/.session-pult/time.json`.
-/// Отдельно от пометок: меняется каждые 10 секунд, а пометки только от действий человека.
+/// How long sessions of each goal were open, by day. Lives in `~/.session-pult/time.json`.
+/// Kept apart from the marks: this changes every 10 seconds, marks change only when a person acts.
 public struct TimeLog: Codable, Equatable {
-    public var days: [String: [String: Double]] = [:]    // «2026-12-25» → цель → секунды
-    public var stintStart: Date?                          // к какому фокусу относится счёт ниже
-    public var stintOnGoal = 0.0                          // секунд в сессиях цели за этот фокус
+    public var days: [String: [String: Double]] = [:]    // "2026-12-25" → goal → seconds
+    public var stintStart: Date?                          // which focus the count below belongs to
+    public var stintOnGoal = 0.0                          // seconds spent in the goal's sessions during this focus
 
     public init() {}
 
-    /// Под этим именем копится время сессий без цели. Не зависит от языка.
+    /// Time of sessions without a goal is kept under this name. It does not depend on the language.
     public static let noGoalKey = ""
 
     public static func key(_ date: Date, calendar: Calendar = .current) -> String {
@@ -37,7 +37,7 @@ public struct TimeLog: Codable, Equatable {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
-    /// Прибавляет время цели открытой сессии. Фокус нужен, чтобы знать, сколько из него ушло в дело.
+    /// Adds time to the goal of the open session. Focus is passed in to know how much of it went to the goal.
     public mutating func add(goal: String, seconds: Double, now: Date, focus: GoalFocus?, calendar: Calendar = .current) {
         guard seconds > 0 else { return }
         days[TimeLog.key(now, calendar: calendar), default: [:]][goal, default: 0] += seconds
@@ -56,7 +56,7 @@ public struct TimeLog: Codable, Equatable {
 
     public func onGoal(in focus: GoalFocus) -> Double { stintStart == focus.startedAt ? stintOnGoal : 0 }
 
-    /// Цель переименовали: время едет за ней.
+    /// The goal was renamed: its time moves along.
     public mutating func rename(_ old: String, to new: String) {
         guard old != new else { return }
         for (day, goals) in days {
@@ -76,7 +76,7 @@ public struct TimeLog: Codable, Equatable {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         guard var log = try? dec.decode(TimeLog.self, from: data) else { return nil }
-        // В первой версии время без цели лежало под подписью из интерфейса.
+        // The first version stored time without a goal under the label from the UI.
         log.rename("Без цели", to: noGoalKey)
         return log
     }
@@ -89,11 +89,11 @@ public struct TimeLog: Codable, Equatable {
     }
 }
 
-/// Замечает, что человек ушёл в сессию другой цели, и решает, пора ли мягко напомнить.
+/// Notices that the person moved to a session of another goal and decides whether to nudge.
 public struct FocusWatch {
-    /// Сколько подряд надо пробыть в чужой цели: быстрый взгляд не считается уходом.
+    /// How long in a row to stay in another goal before it counts: a quick look is not drifting.
     public var patience: TimeInterval = 20
-    /// Не чаще, чем раз в столько.
+    /// No more often than this.
     public var pause: TimeInterval = 300
     private var offSince: Date?
     private var lastNudge: Date?
@@ -101,14 +101,14 @@ public struct FocusWatch {
 
     public enum Event: Equatable {
         case none
-        case drift(to: String)    // человек в сессии другой цели
-        case finished             // время фокуса вышло
+        case drift(to: String)    // the person is in a session of another goal
+        case finished             // focus time is over
     }
 
     public init() {}
 
-    /// `openGoal`: цель открытой сессии. nil: Claude не впереди, сессия без цели или человек отошёл.
-    /// `canShow`: false, если сейчас напоминание некуда показать; тогда попробуем в следующий раз.
+    /// `openGoal`: goal of the open session. nil: Claude is not in front, no goal, or the person is away.
+    /// `canShow`: false when there is nowhere to show a nudge right now; we try again next time.
     public mutating func step(now: Date, focus: GoalFocus?, openGoal: String?, canShow: Bool) -> Event {
         guard let focus else {
             self = FocusWatch(patience: patience, pause: pause)

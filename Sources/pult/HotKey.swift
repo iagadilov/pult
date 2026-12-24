@@ -1,13 +1,13 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Глобальная горячая клавиша через Carbon. Работает без доступа к «Универсальному доступу».
+/// Global hotkey through Carbon. Works without the Accessibility permission.
 final class HotKey {
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
     private static var action: (() -> Void)?
 
-    /// По умолчанию Alt+Shift+S.
+    /// Option+Shift+S by default.
     init(keyCode: UInt32 = UInt32(kVK_ANSI_S), modifiers: UInt32 = UInt32(optionKey | shiftKey), action: @escaping () -> Void) {
         HotKey.action = action
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Язык интерфейса. Две строки стоят рядом в коде: так перевод не расходится с оригиналом.
+/// UI language. Both strings sit side by side in the code, so the translation does not drift.
 public enum Lang: String, Codable, CaseIterable {
     case auto, ru, en
 
-    /// Что выбрал человек. `auto`: по языку системы.
+    /// What the person chose. `auto` follows the system language.
     public static var chosen: Lang = .auto
 
     public static var isRussian: Bool {

@@ -1,15 +1,15 @@
 import AppKit
 import PultCore
 
-/// Команды, которые можно послать работающему пульту: `pult --send expand`.
+/// Commands that can be sent to a running Pult: `pult --send expand`.
 enum PultCommand {
     static let name = Notification.Name("com.gadilovtech.session-pult.command")
-    /// Доступны всегда: показывают, прячут и обновляют панель, данных не меняют.
+    /// Always available: they show, hide and refresh the panel and change no data.
     static let everyday = ["toggle", "expand", "collapse", "poll", "map", "goals"]
     static let all = ["toggle", "expand", "collapse", "poll", "map", "peek", "hover", "goals", "newgoal", "undo"]
-    /// Команды с хвостом, для проверки без чужой мыши и клавиатуры: `key:enter`, `type:текст`,
-    /// `rmgoal:название`, `tab:goals`. Клавиши кладутся в очередь событий самого пульта и идут
-    /// тем же путём, что настоящие, но в другие приложения не попадают.
+    /// Commands with a tail, for testing without a real mouse and keyboard: `key:enter`, `type:text`,
+    /// `rmgoal:name`, `tab:goals`. Keys go into Pult's own event queue and take
+    /// the same path as real ones, but never reach other apps.
     static let prefixes = ["key:", "type:", "rmgoal:", "tab:", "openGoal:", "newtask:", "open:"]
 
     static func isValid(_ command: String) -> Bool {
@@ -17,8 +17,8 @@ enum PultCommand {
     }
 }
 
-/// Связывает сбор данных, свои пометки и островок. Работает на главном потоке,
-/// чтение с диска уходит в фоновую очередь.
+/// Connects data collection, Pult's own marks and the island. Runs on the main thread,
+/// disk reads go to a background queue.
 @MainActor
 final class Engine {
     let model: IslandModel
@@ -73,7 +73,7 @@ final class Engine {
         }
     }
 
-    /// Один опрос: чтение идёт в фоне, на главный поток возвращается готовый список.
+    /// One poll: reading happens in the background, the finished list returns to the main thread.
     func poll() {
         guard !polling else { return }
         polling = true
@@ -96,7 +96,7 @@ final class Engine {
         let now = Date()
 
         var o = model.overlay
-        // При неполных данных ничего не забываем: сессия могла просто не прочитаться.
+        // With incomplete data nothing is forgotten: a session may simply have failed to load.
         if snap.warnings.isEmpty {
             o.prune(known: Set(snap.sessions.map(\.id)), now: now)
         }
@@ -110,7 +110,7 @@ final class Engine {
         publish(board: board, now: now, force: false)
 
         let focusSaid = trackFocus(now: now)
-        // Во время фокуса всплывают только события своей цели. Остальные видны счётчиками.
+        // During a focus only events of its goal pop up. The rest is visible in the counters.
         let loud = news.filter { n in
             guard let f = model.goalFocus else { return true }
             return snap.sessions.first { $0.id == n.sessionId }.flatMap { model.goal(of: $0) } == f.goal
@@ -126,10 +126,10 @@ final class Engine {
         writeHealth()
     }
 
-    // MARK: фокус по цели и время
+    // MARK: goal focus and time
 
-    /// Какая сессия сейчас на экране: вкладка, показанная последней, пока приложение Claude впереди
-    /// и человек за Mac. Приложение само отмечает показ вкладки, разрешения macOS не нужны.
+    /// Which session is on screen now: the tab shown last, while the Claude app is in front
+    /// and the person is at the Mac. The app records tab views itself, no macOS permission is needed.
     private func sessionOnScreen() -> SessionInfo? {
         guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.anthropic.claudefordesktop",
               let any = CGEventType(rawValue: ~0),
@@ -138,9 +138,9 @@ final class Engine {
             .max { $0.lastFocused! < $1.lastFocused! }
     }
 
-    /// Один шаг учёта. Возвращает true, если сам занял строку события.
+    /// One accounting step. Returns true if it took the event line.
     private func trackFocus(now: Date) -> Bool {
-        let elapsed = min(15, lastTick.map { now.timeIntervalSince($0) } ?? 0)   // после сна Mac не приписываем лишнего
+        let elapsed = min(15, lastTick.map { now.timeIntervalSince($0) } ?? 0)   // do not add extra time after the Mac wakes up
         lastTick = now
         let shown = sessionOnScreen()
         let goal = shown.flatMap { model.goal(of: $0) }
@@ -171,7 +171,7 @@ final class Engine {
             nudges += 1
             let back = PeekAction(title: L("Вернуться", "Go back")) { [weak self] in
                 guard let self else { return }
-                // Открытой вкладки этой цели нет: показываем саму цель, пусть человек выберет.
+                // No open tab for this goal: show the goal itself and let the person choose.
                 if let s = self.model.lastSession(of: focus.goal) { self.open(s); return }
                 self.model.mode = .expanded
                 self.model.select(.goals)
@@ -201,7 +201,7 @@ final class Engine {
         AtomicFile.write(model.timeLog.encoded(), to: PultPaths.time)
     }
 
-    /// `force`: правку сделал человек, список в панели обновляется сразу, даже под мышью.
+    /// `force`: a person made the edit, so the list updates at once, even under the mouse.
     private func publish(board: Board, now: Date, force: Bool) {
         var folders: [String: Int] = [:]
         for s in snapshot.sessions where !s.folder.isEmpty { folders[s.folder, default: 0] += 1 }
@@ -225,7 +225,7 @@ final class Engine {
         publish(board: makeBoard(snapshot: snapshot, overlay: o, now: now), now: now, force: true)
     }
 
-    // MARK: открыть сессию
+    // MARK: open a session
 
     private func open(_ s: SessionInfo) {
         switch opener.open(s, all: snapshot.sessions) {
@@ -239,10 +239,10 @@ final class Engine {
         map.show()
     }
 
-    // MARK: команды снаружи
+    // MARK: commands from outside
 
-    /// Команды для проверки правят цели и нажимают клавиши, а послать их может любая программа на этом Mac.
-    /// Поэтому они работают, только если человек сам положил рядом файл `~/.session-pult/debug`.
+    /// Test commands edit goals and press keys, and any program on this Mac can send them.
+    /// So they work only if the person has created the file `~/.session-pult/debug`.
     private var debugAllowed: Bool {
         FileManager.default.fileExists(atPath: PultPaths.dir.appendingPathComponent("debug").path)
     }
@@ -273,7 +273,7 @@ final class Engine {
         default: handleDebug(command)
         }
         writeHealth()
-        // Клавиши из очереди доходят до поля чуть позже: дописываем состояние ещё раз.
+        // Queued keys reach the field a moment later: write the state once more.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.writeHealth() }
     }
 
@@ -288,7 +288,7 @@ final class Engine {
             command.hasPrefix(prefix) ? String(command.dropFirst(prefix.count)) : nil
         }
         if let name = tail("key:"), let code = Self.keyCodes[name] {
-            // Те же знаки, что приходят с настоящей клавиатуры.
+            // The same characters a real keyboard sends.
             let special: [String: String] = [
                 "enter": "\r", "esc": "\u{1B}", "backspace": "\u{7F}", "tab": "\t", "space": " ",
                 "up": "\u{F700}", "down": "\u{F701}", "left": "\u{F702}", "right": "\u{F703}",
@@ -301,7 +301,7 @@ final class Engine {
         } else if let name = tail("openGoal:") {
             model.expandedGoal = name
         } else if let id = tail("open:") {
-            // Тот же путь, что у клика по строке. По началу номера сессии.
+            // The same path as a click on a row. Matches the beginning of the session id.
             if let s = snapshot.sessions.first(where: { $0.id.hasPrefix(id) }) { open(s) }
         } else if let name = tail("newtask:") {
             model.beginEdit(.newTask(goal: name))
@@ -322,7 +322,7 @@ final class Engine {
         }
     }
 
-    // MARK: файл здоровья
+    // MARK: health file
 
     func writeHealth() {
         let b = model.board
@@ -388,7 +388,7 @@ final class Engine {
             payload["hasNotch"] = g.hasNotch
             payload["screen"] = Health.rect(g.screenFrame)
         }
-        // Где мышь и какое приложение открыто: нужно только при отладке, у остальных не записываем.
+        // Mouse position and the front app are needed for debugging only, otherwise they are not recorded.
         if !debugAllowed {
             for key in ["mouse", "frontApp", "keyReturnTarget", "lastOutsideClick"] { payload[key] = nil }
             var opened = opener.last

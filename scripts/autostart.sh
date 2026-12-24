@@ -1,8 +1,8 @@
 #!/bin/bash
-# Автозапуск пульта при входе в систему.
-#   ./scripts/autostart.sh install   поставить и сразу запустить
-#   ./scripts/autostart.sh remove    убрать
-#   ./scripts/autostart.sh status    что сейчас
+# Starts Pult at login.
+#   ./scripts/autostart.sh install   set it up and start now
+#   ./scripts/autostart.sh remove    remove it
+#   ./scripts/autostart.sh status    show the current state
 set -euo pipefail
 
 LABEL="com.gadilovtech.session-pult"
@@ -25,7 +25,7 @@ install)
     <key>ProgramArguments</key>
     <array><string>$BIN</string></array>
     <key>RunAtLoad</key><true/>
-    <!-- Перезапускать только после сбоя. «Выйти из пульта» в меню оставляет его выключенным до следующего входа. -->
+    <!-- Restart only after a crash. "Quit Pult" in the menu keeps it off until the next login. -->
     <key>KeepAlive</key>
     <dict><key>SuccessfulExit</key><false/></dict>
     <key>ThrottleInterval</key><integer>20</integer>

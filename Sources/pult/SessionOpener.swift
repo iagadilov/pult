@@ -1,7 +1,7 @@
 import AppKit
 import PultCore
 
-/// Ищет приложение с окном, внутри которого запущен процесс, и метку его вкладки.
+/// Finds the app with the window that runs the process, and the tag of its tab.
 enum ProcessTree {
     static func info(of pid: pid_t) -> proc_bsdinfo? {
         var info = proc_bsdinfo()
@@ -21,14 +21,14 @@ enum ProcessTree {
         return nil
     }
 
-    /// Терминал процесса: `/dev/ttys003`.
+    /// Terminal of the process: `/dev/ttys003`.
     static func tty(of pid: pid_t) -> String? {
         guard let dev = info(of: pid)?.e_tdev, dev != 0, dev != UInt32.max,
               let name = devname(dev_t(bitPattern: dev), S_IFCHR) else { return nil }
         return "/dev/" + String(cString: name)
     }
 
-    /// Названные переменные окружения процесса. Система отдаёт их только для своих же процессов.
+    /// Named environment variables of a process. The system reveals them only for your own processes.
     static func environment(of pid: pid_t, names: Set<String>) -> [String: String] {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
@@ -39,16 +39,16 @@ enum ProcessTree {
     }
 }
 
-/// Открывает сессию там, где она живёт: вкладка приложения Claude, вкладка терминала, фоновая сессия.
+/// Opens a session where it lives: a Claude app tab, a terminal tab, a background session.
 @MainActor
 final class SessionOpener {
-    /// Чем закончилось последнее открытие: видно в health.json.
+    /// How the last opening ended: visible in health.json.
     private(set) var last: [String: Any] = [:]
     var claudePath: String?
 
     enum Outcome: Equatable {
-        case opened                 // человек уже там, панель можно сворачивать
-        case message(String)        // открыть не вышло, говорим, что делать
+        case opened                 // the person is already there, the panel can close
+        case message(String)        // could not open it, say what to do
     }
 
     func open(_ s: SessionInfo, all: [SessionInfo]) -> Outcome {
@@ -64,7 +64,7 @@ final class SessionOpener {
         return .message(L("Не знаю, как открыть эту сессию", "No way to open this session"))
     }
 
-    /// Каким способом откроется сессия. Ничего не открывает: для health.json и подсказок.
+    /// How the session would be opened. Opens nothing: for health.json and tooltips.
     func plannedMethod(_ s: SessionInfo) -> String {
         if s.appId != nil { return "app-link" }
         if let pid = s.pid, s.bgId == nil {
@@ -80,7 +80,7 @@ final class SessionOpener {
         return "copy"
     }
 
-    /// Вкладка терминала с живой сессией.
+    /// A terminal tab with a live session.
     private func openTab(pid: pid_t) -> Outcome? {
         let app = ProcessTree.owningApp(of: pid)
         let env = ProcessTree.environment(of: pid, names: ["WARP_FOCUS_URL"])
@@ -89,8 +89,8 @@ final class SessionOpener {
         }
         guard let app, let bundleId = app.bundleIdentifier else { return nil }
         if let tty = ProcessTree.tty(of: pid), let source = TerminalJump.tabScript(bundleId: bundleId, tty: tty) {
-            // Первый раз macOS спросит, можно ли пульту управлять терминалом. Ждём ответа не в главном потоке,
-            // иначе пульт замер бы вместе с вопросом. Отказ не беда: просто выводим терминал вперёд.
+            // The first time macOS asks whether Pult may control the terminal. Wait for the answer off the main thread,
+            // or Pult would freeze together with the question. A refusal is fine: just bring the terminal forward.
             runScript(source) { [weak self] found in
                 guard let self else { return }
                 self.last["tab"] = found
@@ -117,7 +117,7 @@ final class SessionOpener {
         do { try process.run() } catch { Task { @MainActor in done(false) } }
     }
 
-    /// Фоновая сессия: открываем вкладку терминала и подключаемся к ней.
+    /// A background session: open a terminal tab and attach to it.
     private func attach(_ bg: String, cwd: String, all: [SessionInfo]) -> Outcome {
         guard let claudePath, let script = TerminalJump.attachScript(bgId: bg, cwd: cwd, claudePath: claudePath) else {
             copy("claude attach \(bg)")
@@ -133,7 +133,7 @@ final class SessionOpener {
             copy("claude attach \(bg)")
             return .message(L("Фоновая сессия. Команду скопировал: вставь её в терминал", "Background session. The command is copied: paste it into a terminal"))
         }
-        // Тот терминал, где у человека больше всего сессий, а если их нет, системный.
+        // The terminal with most of the person's sessions or, if there are none, the system one.
         var votes: [URL: Int] = [:]
         for s in all where s.place == .terminal {
             if let pid = s.pid, let url = ProcessTree.owningApp(of: pid_t(pid))?.bundleURL { votes[url, default: 0] += 1 }
@@ -145,8 +145,8 @@ final class SessionOpener {
         return finish("attach", true, expect: Bundle(url: app)?.bundleIdentifier)
     }
 
-    /// Панель, раскрытая наведением, не активна, и просьба «выйди вперёд» от неё может не сработать.
-    /// Открытие по адресу приложения такого ограничения не имеет.
+    /// A panel opened by hover is not active, and its request to bring an app forward may be ignored.
+    /// Opening by the app's address has no such limit.
     private func bringForward(_ app: NSRunningApplication) {
         if let url = app.bundleURL {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())

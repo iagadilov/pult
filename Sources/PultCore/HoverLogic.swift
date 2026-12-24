@@ -1,13 +1,13 @@
 import Foundation
 
-/// Решает, когда раскрыть островок по наведению и когда свернуть обратно.
-/// Чистая логика без окон и мыши: ей дают факты, она отвечает, что делать и когда спросить снова.
+/// Decides when hovering opens the island and when it closes again.
+/// Pure logic without windows or a mouse: it gets facts and answers what to do and when to ask again.
 public struct HoverLogic {
     public enum Action: Equatable { case none, expand, collapse }
 
-    /// Сколько мышь должна простоять над островком. Мимоходом (по пути на верхний монитор) не раскроется.
+    /// How long the mouse must rest on the island. Passing by (on the way to a display above) does not open it.
     public var openDelay: TimeInterval
-    /// Сколько ждать после ухода мыши, прежде чем свернуть.
+    /// How long to wait after the mouse leaves before closing.
     public var closeDelay: TimeInterval
     private var enteredAt: Date?
     private var leftAt: Date?
@@ -18,18 +18,18 @@ public struct HoverLogic {
         self.closeDelay = closeDelay
     }
 
-    /// Панель только что свернули (клик, Esc, клавиша). Если мышь при этом осталась над островком,
-    /// наведение не должно тут же раскрыть её снова: ждём, пока мышь уйдёт и вернётся.
+    /// The panel was just closed (click, Esc, hotkey). If the mouse is still over the island,
+    /// hovering must not open it again at once: wait until the mouse leaves and returns.
     public mutating func didCollapse() {
         armed = false
         enteredAt = nil
         leftAt = nil
     }
 
-    /// - insideHot: мышь над свёрнутым островком.
-    /// - insidePanel: мышь над раскрытой панелью (с небольшим запасом по краям).
-    /// - hoverOpened: панель раскрыта наведением. Раскрытую кликом или клавишей не трогаем.
-    /// - menuOpen: открыто меню строки: мышь законно ушла за край панели.
+    /// - insideHot: the mouse is over the collapsed island.
+    /// - insidePanel: the mouse is over the open panel (with a small margin around it).
+    /// - hoverOpened: the panel was opened by hover. One opened by click or key is left alone.
+    /// - menuOpen: a row menu is open, so the mouse may leave the panel.
     public mutating func step(
         now: Date, expanded: Bool, hoverOpened: Bool,
         insideHot: Bool, insidePanel: Bool, menuOpen: Bool

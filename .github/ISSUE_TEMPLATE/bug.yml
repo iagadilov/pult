@@ -1,0 +1,34 @@
+name: Something is broken
+description: Pult shows the wrong thing, does not open a session, or crashes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please do not paste real session names or transcripts. Replace them with made-up ones.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 15.5, MacBook Air M3
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does the session run?
+      options: [Claude app, Terminal, iTerm2, Warp, Another terminal, Background session, Does not matter]
+  - type: textarea
+    id: health
+    attributes:
+      label: Warnings
+      description: The "warnings" and "lastOpen" parts of ~/.session-pult/health.json, if there are any.

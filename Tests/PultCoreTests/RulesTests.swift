@@ -1,7 +1,7 @@
 import XCTest
 @testable import PultCore
 
-/// Все названия и тексты в тестах выдуманные.
+/// All names and texts in the tests are made up.
 final class RulesTests: XCTestCase {
     override class func setUp() { Lang.chosen = .ru }
 
@@ -34,7 +34,7 @@ final class RulesTests: XCTestCase {
                                 transcripts: transcripts, now: now))
     }
 
-    // MARK: состояния
+    // MARK: states
 
     func testStandingAskMeansWaiting() {
         let r = record("a") { $0.hasStandingAsk = true; $0.standingAskId = "ask-a"; $0.standingAskAt = self.ago(120) }
@@ -45,7 +45,7 @@ final class RulesTests: XCTestCase {
     }
 
     func testOldFormatAskCountsOnlyUntilOpened() {
-        // Вопрос без номера реплики, сессию открывали позже: приложение считает её спокойной.
+        // A question without a message id, the session was opened later: the app considers it idle.
         let opened = record("a2") {
             $0.hasStandingAsk = true; $0.standingAskAt = self.ago(120); $0.lastFocusedAt = self.ago(10)
             $0.summaryCategory = "blocked"; $0.summaryNeedsAction = "выбери обложку"
@@ -150,7 +150,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(s.text, "ждёт разрешения на действие")
     }
 
-    // MARK: четыре ветки текста «что нужно»
+    // MARK: four branches of the "what is needed" text
 
     func testAskTextPrefersAnswerBox() {
         let r = record("i") {
@@ -184,7 +184,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(snapshot(records: [r]).sessions[0].text, "открой, чтобы увидеть вопрос")
     }
 
-    // MARK: отбор
+    // MARK: selection
 
     func testArchivedSideChatAndOldAreSkipped() {
         let archived = record("m") { $0.isArchived = true }
@@ -235,7 +235,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(s.sessions[0].state, .working)
     }
 
-    // MARK: сломанный формат
+    // MARK: broken format
 
     func testMissingAgentsListStillShowsAppSessions() {
         let r = record("u") { $0.hasStandingAsk = true; $0.standingAskId = "ask-u" }

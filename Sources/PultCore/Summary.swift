@@ -1,12 +1,12 @@
 import Foundation
 
-/// Сводка «что по статусам»: одна страница по целям вместо вопроса каждой сессии.
+/// The status page: one page by goal instead of asking every session.
 public struct StatusSummary: Equatable {
     public struct Group: Equatable, Identifiable {
-        public var goal: String?              // nil: сессии без цели
-        public var lines: [SessionInfo]       // самое важное, не больше `cap`
-        public var more: Int                  // сколько не поместилось
-        public var seconds: Double            // время по цели за сегодня
+        public var goal: String?              // nil: sessions without a goal
+        public var lines: [SessionInfo]       // the most important ones, at most `cap`
+        public var more: Int                  // how many did not fit
+        public var seconds: Double            // time spent on the goal today
         public var id: String { goal ?? "" }
     }
 
@@ -27,7 +27,7 @@ public struct StatusSummary: Equatable {
         for s in board.all where rank[s.state] != nil {
             buckets[overlay.goal(for: s, byId: byId), default: []].append(s)
         }
-        // Свои цели в своём порядке, но те, где ждут ответа, выше. Куча «без цели» всегда в конце.
+        // Goals keep their own order, but those with waiting sessions go first. The "no goal" pile is always last.
         let order = Dictionary(uniqueKeysWithValues: overlay.goals.enumerated().map { ($0.element, $0.offset) })
         func waits(_ key: String?) -> Bool { buckets[key]?.contains { $0.state == .waiting } ?? false }
         let keys = buckets.keys.sorted { a, b in
@@ -55,8 +55,8 @@ public struct StatusSummary: Equatable {
         )
     }
 
-    /// Что показать, если всё не помещается: сначала ждущие, потом по кругу одна готовая, одна идущая,
-    /// один хвост. Иначе десяток готовых вытеснил бы то, что идёт прямо сейчас.
+    /// What to show when not everything fits: waiting ones first, then in turn one finished, one running,
+    /// one loose end. Otherwise a dozen finished sessions would push out what is running now.
     static func pick(_ sorted: [SessionInfo], cap: Int) -> [SessionInfo] {
         guard sorted.count > cap else { return sorted }
         var chosen = Array(sorted.filter { $0.state == .waiting }.prefix(cap))
@@ -78,7 +78,7 @@ public struct StatusSummary: Equatable {
         }
     }
 
-    /// Та же сводка обычным текстом: для буфера обмена.
+    /// The same page as plain text, for the clipboard.
     public func plainText(clock: String) -> String {
         var out = [L("Сводка, \(clock)", "Status, \(clock)")]
         out.append(L(

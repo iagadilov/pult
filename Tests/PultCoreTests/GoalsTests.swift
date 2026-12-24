@@ -21,33 +21,33 @@ final class GoalsTests: XCTestCase {
         return o
     }
 
-    // MARK: цвет цели
+    // MARK: goal color
 
     func testGoalColorsStayPutWhenNeighboursChange() throws {
         var o = base()
-        // Старый файл без цветов: цвет берётся по месту, как раньше.
+        // An old file without colors: the color comes from the position, as before.
         XCTAssertEqual(o.goals.map { o.colorIndex(of: $0) }, [0, 1, 2])
         o.assignGoalColors()
-        XCTAssertEqual(o.goals.map { o.colorIndex(of: $0) }, [0, 1, 2])   // закрепление ничего не перекрасило
+        XCTAssertEqual(o.goals.map { o.colorIndex(of: $0) }, [0, 1, 2])   // assigning colors did not repaint anything
 
-        // Удалили первую: остальные остались при своих цветах, новая берёт свободный.
+        // The first one is deleted: the rest keep their colors, a new one takes the free color.
         let backup = try XCTUnwrap(o.removeGoal("Сайт"))
         XCTAssertEqual(o.colorIndex(of: "Склад"), 1)
         XCTAssertEqual(o.colorIndex(of: "Найм"), 2)
         XCTAssertEqual(o.addGoal("Реклама"), .ok)
         XCTAssertEqual(o.colorIndex(of: "Реклама"), 0)
 
-        // Перестановка и переименование цвет не меняют.
+        // Reordering and renaming do not change the color.
         o.moveGoal("Найм", by: -1)
         XCTAssertEqual(o.colorIndex(of: "Найм"), 2)
         XCTAssertEqual(o.renameGoal("Найм", to: "Команда"), .ok)
         XCTAssertEqual(o.colorIndex(of: "Команда"), 2)
 
-        // Возврат удалённой: со своим цветом, даже если его уже взяла другая цель.
+        // Restoring a deleted goal: with its own color, even if another goal has taken it.
         XCTAssertTrue(o.restoreGoal(backup))
         XCTAssertEqual(o.colorIndex(of: "Сайт"), 0)
 
-        // Цвета переживают запись и чтение, у исчезнувших целей убираются.
+        // Colors survive saving and loading, and are dropped for goals that are gone.
         var read = try XCTUnwrap(Overlay.decode(o.encoded()))
         XCTAssertEqual(read.goalColor, o.goalColor)
         read.goals.removeAll { $0 == "Команда" }
@@ -58,19 +58,19 @@ final class GoalsTests: XCTestCase {
     func testNinthGoalSharesTheLeastUsedColor() {
         var o = Overlay()
         for i in 1...Overlay.goalPalette { XCTAssertEqual(o.addGoal("Цель \(i)"), .ok) }
-        XCTAssertEqual(Set(o.goals.map { o.colorIndex(of: $0) }).count, Overlay.goalPalette)   // первые восемь разные
+        XCTAssertEqual(Set(o.goals.map { o.colorIndex(of: $0) }).count, Overlay.goalPalette)   // the first eight are different
         XCTAssertEqual(o.addGoal("Девятая"), .ok)
         XCTAssertTrue((0..<Overlay.goalPalette).contains(o.colorIndex(of: "Девятая")))
     }
 
-    // MARK: цели
+    // MARK: goals
 
     func testAddGoalCleansAndRejectsBadNames() {
         var o = base()
         XCTAssertEqual(o.addGoal("  Новая \n  цель  "), .ok)
         XCTAssertEqual(o.goals.last, "Новая цель")
         XCTAssertEqual(o.addGoal("   "), .empty)
-        XCTAssertEqual(o.addGoal("сайт"), .duplicate)       // регистр не различаем
+        XCTAssertEqual(o.addGoal("сайт"), .duplicate)       // case does not matter
         XCTAssertEqual(o.addGoal("без цели"), .reserved)
         XCTAssertEqual(o.goals.count, 4)
     }
@@ -95,7 +95,7 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(o.renameGoal("Сайт", to: "  "), .empty)
         XCTAssertEqual(o.renameGoal("Нет такой", to: "Что-то"), .missing)
         XCTAssertEqual(o, before)
-        // Поменять только регистр своего же названия можно.
+        // Changing only the case of its own name is allowed.
         XCTAssertEqual(o.renameGoal("Сайт", to: "САЙТ"), .ok)
         XCTAssertEqual(o.goals.first, "САЙТ")
     }
@@ -113,13 +113,13 @@ final class GoalsTests: XCTestCase {
         XCTAssertNil(o.goalsDone["Сайт"])
 
         XCTAssertTrue(o.restoreGoal(backup!))
-        XCTAssertEqual(o, before)   // на тех же местах, с теми же задачами и привязками
+        XCTAssertEqual(o, before)   // in the same places, with the same tasks and links
     }
 
     func testRestoreDoesNotStealSessionsReassignedMeanwhile() {
         var o = base()
         let backup = o.removeGoal("Сайт")!
-        o.goalOf["a"] = "Найм"                 // за время показа «Вернуть» сессию переложили
+        o.goalOf["a"] = "Найм"                 // the session was moved while Undo was on screen
         XCTAssertTrue(o.restoreGoal(backup))
         XCTAssertEqual(o.goalOf["a"], "Найм")
         XCTAssertEqual(o.goalOf["c"], "Сайт")
@@ -147,15 +147,15 @@ final class GoalsTests: XCTestCase {
     func testMoveGoalStepsOverDoneOnes() {
         var o = base()
         o.setGoalDone("Склад", true, now: now)
-        o.moveGoal("Найм", by: -1)             // «Склад» закрыт и не виден: встаём перед «Сайт»
+        o.moveGoal("Найм", by: -1)             // "Склад" is done and hidden: go before "Сайт"
         XCTAssertEqual(o.openGoals, ["Найм", "Сайт"])
-        o.moveGoal("Найм", by: -1)             // выше некуда
+        o.moveGoal("Найм", by: -1)             // already at the top
         XCTAssertEqual(o.openGoals, ["Найм", "Сайт"])
         o.moveGoal("Найм", by: 1)
         XCTAssertEqual(o.openGoals, ["Сайт", "Найм"])
     }
 
-    // MARK: задачи
+    // MARK: tasks
 
     func testTasksAddToggleRenameRemove() {
         var o = base()
@@ -165,7 +165,7 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(o.tasks(of: "Сайт").map(\.title), ["Форма заказа", "Корзина", "Оплата картой"])
 
         o.toggleTask("t1", now: now)
-        XCTAssertEqual(o.tasks(of: "Сайт").map(\.id), ["t3", "t4", "t1"])   // сделанная уходит вниз
+        XCTAssertEqual(o.tasks(of: "Сайт").map(\.id), ["t3", "t4", "t1"])   // a done one goes down
         XCTAssertEqual(o.taskProgress(of: "Сайт").done, 1)
         XCTAssertEqual(o.taskProgress(of: "Сайт").total, 3)
         o.toggleTask("t1", now: now)
@@ -180,7 +180,7 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(o.tasks.map(\.id), ["t1", "t2", "t4"])
         XCTAssertTrue(o.restoreTask(backup!))
         XCTAssertEqual(o, before)
-        XCTAssertFalse(o.restoreTask(backup!))   // второй раз не дублируем
+        XCTAssertFalse(o.restoreTask(backup!))   // no duplicate the second time
     }
 
     func testLongTitleIsCut() {
@@ -189,7 +189,7 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(o.tasks.first { $0.id == "long" }?.title.count, 120)
     }
 
-    // MARK: файл
+    // MARK: file
 
     func testTasksSurviveSaveAndLoad() {
         var o = base()
@@ -218,7 +218,7 @@ final class GoalsTests: XCTestCase {
 
     func testPruneDropsTasksOfVanishedGoals() {
         var o = base()
-        o.goals.removeAll { $0 == "Склад" }     // цель убрали мимо пульта
+        o.goals.removeAll { $0 == "Склад" }     // the goal was removed outside Pult
         o.goalsDone["Склад"] = now
         o.prune(known: [], now: now)
         XCTAssertEqual(o.tasks.map(\.id), ["t1", "t3"])
@@ -230,7 +230,7 @@ final class GoalsTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("state.json")
-        let broken = Data("{\"goals\": [\"Сайт\"".utf8)   // обрезанный файл
+        let broken = Data("{\"goals\": [\"Сайт\"".utf8)   // a truncated file
         try broken.write(to: url)
 
         let store = OverlayStore(url: url)
@@ -238,6 +238,6 @@ final class GoalsTests: XCTestCase {
         XCTAssertEqual(loaded.goals, Overlay.defaultGoals)
         store.save(loaded)
         let aside = try Data(contentsOf: dir.appendingPathComponent("state.broken.json"))
-        XCTAssertEqual(aside, broken)   // исходник сохранён рядом
+        XCTAssertEqual(aside, broken)   // the original is saved next to it
     }
 }

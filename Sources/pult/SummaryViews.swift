@@ -1,7 +1,7 @@
 import SwiftUI
 import PultCore
 
-/// Сводка «что по статусам»: одна страница по целям. Клик по строке открывает сессию.
+/// The status page: one page by goal. A click on a row opens the session.
 struct SummaryView: View {
     @ObservedObject var model: IslandModel
 
@@ -124,7 +124,7 @@ private struct SummaryLine: View {
     }
 }
 
-/// Полоска фокуса по цели: что держим и сколько осталось.
+/// The goal focus bar: what is held and how much is left.
 struct GoalFocusBar: View {
     @ObservedObject var model: IslandModel
     let focus: GoalFocus
@@ -162,7 +162,7 @@ struct GoalFocusBar: View {
     }
 }
 
-/// Пункты «25 минут» и «50 минут» для одной цели.
+/// "25 minutes" and "50 minutes" items for one goal.
 struct FocusMinutes: View {
     @ObservedObject var model: IslandModel
     let goal: String

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Запись приложения Claude об одной сессии (файл `local_*.json`).
-/// Формат внутренний, поэтому читаем только нужные поля и терпим их отсутствие.
+/// A record of the Claude app about one session (a `local_*.json` file).
+/// The format is internal, so only the needed fields are read and any of them may be missing.
 public struct AppRecord: Equatable {
     public var sessionId: String
     public var cliSessionId: String?
@@ -13,16 +13,16 @@ public struct AppRecord: Equatable {
     public var isStarred = false
     public var lastActivityAt: Date?
     public var lastFocusedAt: Date?
-    public var hasStandingAsk = false      // приложение считает, что сессия ждёт ответа
+    public var hasStandingAsk = false      // the app considers the session waiting for an answer
     public var standingAskAt: Date?
-    public var standingAskId: String?      // номер реплики с вопросом
+    public var standingAskId: String?      // id of the message with the question
     public var answerBoxAsk: String?
     public var summaryCategory: String?    // blocked / completed / review_ready
     public var summaryDetail: String?
     public var summaryNeedsAction: String?
-    public var summaryUuid: String?        // к какой реплике относится сводка
+    public var summaryUuid: String?        // which message the summary describes
     public var wrapUpNeedsUser: String?
-    public var wrapUpAsksUser = false      // итог хода помечен как вопрос к человеку
+    public var wrapUpAsksUser = false      // the turn result is marked as a question to the person
     public var wrapUpDescription: String?
     public var parentAppId: String?
 
@@ -69,12 +69,12 @@ public struct AppRecord: Equatable {
     }
 }
 
-/// Запись реестра живых процессов (`~/.claude/sessions/<pid>.json`).
+/// An entry of the live process registry (`~/.claude/sessions/<pid>.json`).
 public struct RegistryRecord: Equatable {
     public var pid: Int
     public var sessionId: String?
     public var entrypoint: String?       // cli / claude-desktop
-    public var hostSessionId: String?    // local_... у сессий приложения
+    public var hostSessionId: String?    // local_... for app sessions
     public var statusUpdatedAt: Date?
 
     public init(pid: Int, sessionId: String? = nil, entrypoint: String? = nil,
@@ -95,11 +95,11 @@ public struct RegistryRecord: Equatable {
     }
 }
 
-/// Доступ к текстам реплик. В тестах подменяется словарём.
+/// Access to message texts. Tests replace it with a dictionary.
 public protocol TranscriptReading {
-    /// Текст реплики Claude с данным номером.
+    /// Text of the Claude message with this id.
     func messageText(cliSessionIds: [String], uuid: String) -> String?
-    /// Последняя текстовая реплика Claude в сессии.
+    /// The last text message from Claude in the session.
     func lastAssistantText(cliSessionId: String) -> String?
 }
 
@@ -109,9 +109,9 @@ public struct NoTranscripts: TranscriptReading {
     public func lastAssistantText(cliSessionId: String) -> String? { nil }
 }
 
-/// Всё, что собрано с диска за один опрос. Дальше работает чистая функция `buildSnapshot`.
+/// Everything collected from disk in one poll. After this, the pure function `buildSnapshot` takes over.
 public struct RawInputs {
-    public var agents: [AgentRow]?          // nil: команда не ответила
+    public var agents: [AgentRow]?          // nil: the command did not respond
     public var registry: [RegistryRecord]
     public var appRecords: [AppRecord]
     public var transcripts: TranscriptReading

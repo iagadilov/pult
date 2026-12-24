@@ -1,41 +1,41 @@
 import Foundation
 
 public enum SessionState: String, Codable, CaseIterable {
-    case waiting   // ждёт ответа человека
-    case tail      // хвост: закончилась просьбой, её видели, но не ответили
-    case working   // работает прямо сейчас
-    case unseen    // закончила работу, результат не смотрели
-    case other     // всё остальное
+    case waiting   // waits for an answer
+    case tail      // loose end: ended with a request that was seen but not answered
+    case working   // working right now
+    case unseen    // finished, the result has not been opened
+    case other     // everything else
 }
 
 public enum Place: String, Codable {
-    case app          // вкладка приложения Claude
-    case terminal     // claude в терминале
-    case background   // фоновая сессия (claude --bg)
+    case app          // a tab of the Claude app
+    case terminal     // claude in a terminal
+    case background   // a background session (claude --bg)
 }
 
-/// Одна сессия в том виде, в каком её показывает пульт.
+/// One session the way Pult shows it.
 public struct SessionInfo: Codable, Identifiable, Equatable {
-    public var id: String              // номер сессии приложения, а если его нет, номер сессии Claude Code
-    public var appId: String?          // local_..., по нему сессия открывается в приложении
+    public var id: String              // app session id or, if there is none, the Claude Code session id
+    public var appId: String?          // local_..., the app opens the session by it
     public var cliSessionId: String?
-    public var bgId: String?           // короткий номер для `claude attach`
+    public var bgId: String?           // short id for `claude attach`
     public var title: String
     public var cwd: String
-    public var folder: String          // короткое имя папки проекта
+    public var folder: String          // short name of the project folder
     public var place: Place
-    public var live: Bool              // процесс сейчас запущен
+    public var live: Bool              // the process is running now
     public var liveStatus: String?
     public var state: SessionState
-    public var text: String?           // строка «что нужно» или краткий итог
-    public var textIsRequest: Bool     // true: это просьба к человеку; false: для сведения
-    public var since: Date?            // с какого момента в этом состоянии
+    public var text: String?           // the "what is needed" line or a short result
+    public var textIsRequest: Bool     // true: a request to the person; false: for information
+    public var since: Date?            // since when it has been in this state
     public var lastActivity: Date?
     public var parentAppId: String?
     public var summaryCategory: String?  // blocked / completed / review_ready
     public var starred: Bool
-    public var pid: Int?               // номер живого процесса, если он есть
-    public var lastFocused: Date?      // когда вкладку сессии последний раз показали на экране
+    public var pid: Int?               // id of the live process, if any
+    public var lastFocused: Date?      // when the session tab was last shown on screen
 
     public init(
         id: String, appId: String? = nil, cliSessionId: String? = nil, bgId: String? = nil,
@@ -56,7 +56,7 @@ public struct SessionInfo: Codable, Identifiable, Equatable {
     }
 }
 
-/// Результат одного опроса.
+/// The result of one poll.
 public struct Snapshot: Codable, Equatable {
     public var generatedAt: Date
     public var sessions: [SessionInfo]

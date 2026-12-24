@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 import PultCore
 
-/// Вкладки раскрытой панели. Открыта всегда одна.
+/// Tabs of the open panel. Exactly one is always open.
 enum PanelTab: String, CaseIterable {
     case waiting, tails, working, unseen, others, goals, summary
 
-    /// Вкладки со списком сессий, в порядке показа.
+    /// Tabs with a list of sessions, in display order.
     static let sessionTabs: [PanelTab] = [.waiting, .tails, .working, .unseen, .others]
 
     var isSessions: Bool { self != .goals && self != .summary }
@@ -60,14 +60,14 @@ enum PanelTab: String, CaseIterable {
     }
 }
 
-/// Кнопка в строке события: например «Вернуться» в напоминании о фокусе.
+/// A button in the event line, for example "Go back" in the focus nudge.
 struct PeekAction: Identifiable {
     var title: String
     var run: () -> Void
     var id: String { title }
 }
 
-/// Что сейчас правят на вкладке «Цели». Поле ввода в панели всегда одно.
+/// What is being edited on the Goals tab. The panel never has more than one input field.
 enum GoalEdit: Equatable {
     case newGoal
     case renameGoal(String)
@@ -75,11 +75,11 @@ enum GoalEdit: Equatable {
     case renameTask(id: String)
 }
 
-/// Колонка карты по целям и счётчики цели на вкладке «Цели».
+/// A column of the goal map and the goal's counters on the Goals tab.
 struct GoalColumn: Identifiable {
     var name: String
-    var isPile: Bool          // куча «Без цели»
-    var isDone = false        // на цели стоит галочка
+    var isPile: Bool          // the "no goal" pile
+    var isDone = false        // the goal is checked off
     var sessions: [SessionInfo]
     var waiting = 0
     var tails = 0
@@ -88,7 +88,7 @@ struct GoalColumn: Identifiable {
     var id: String { name }
 }
 
-/// Всё, что рисует островок. Меняется только на главном потоке.
+/// Everything the island draws. Changes on the main thread only.
 @MainActor
 final class IslandModel: ObservableObject {
     @Published var mode: IslandMode = .collapsed {
@@ -99,7 +99,7 @@ final class IslandModel: ObservableObject {
                 selection = nil
                 hoverOpened = false
                 listHover = false
-                // Недописанное в поле ввода не сохраняем: правка попадает в файл только по Enter.
+                // Unfinished text in the field is not saved: an edit reaches the file only on Enter.
                 editing = nil
                 draft = ""
                 pinnedForEdit = false
@@ -108,19 +108,19 @@ final class IslandModel: ObservableObject {
             if mode == .expanded {
                 handBackOnCollapse = false
                 listBoard = board
-                // После перерыва панель открывается на главном: кто ждёт. В пределах пары минут
-                // остаётся та вкладка, которую разбирали (открыл хвост, вернулся за следующим).
+                // After a break the panel opens on the main tab: who is waiting. Within a couple of minutes
+                // it stays on the tab you were going through (opened a loose end, came back for the next one).
                 if let closed = lastClosedAt, Date().timeIntervalSince(closed) > 120 { tab = .waiting }
             }
             onModeChange?(mode)
         }
     }
     private var lastClosedAt: Date?
-    /// Почему панель свернулась в последний раз. Только для диагностики.
+    /// Why the panel closed last time. For diagnostics only.
     var lastCollapse = ""
-    /// Вернуть ли клавиатуру прежнему приложению при сворачивании. Да, только когда человек сам
-    /// вышел клавишей или кликом по островку. После клика в другое окно, открытия сессии или карты
-    /// впереди уже то, что он выбрал.
+    /// Whether to return the keyboard to the previous app on close. Only when the person left
+    /// with a key or a click on the island. After a click in another window, or after opening a session
+    /// or the map, the app they chose is already in front.
     private(set) var handBackOnCollapse = false
 
     func collapse(_ reason: String) {
@@ -131,42 +131,42 @@ final class IslandModel: ObservableObject {
         mode = .collapsed
     }
 
-    /// Свежие данные: по ним считаются «ушки» у чёлки.
+    /// Fresh data: the "ears" at the notch count from it.
     @Published private(set) var board = Board()
-    /// То, что нарисовано в списке. Пока мышь выбирает строку, список не перестраивается:
-    /// иначе опрос раз в 10 секунд подсовывал бы под клик другую сессию.
+    /// What the list currently draws. While the mouse is choosing a row the list is not rebuilt:
+    /// otherwise a poll every 10 seconds would slip another session under the click.
     @Published private(set) var listBoard = Board()
     @Published var overlay = Overlay()
     @Published var allSessions: [SessionInfo] = []
     @Published var now = Date()
     @Published var peekText = ""
     @Published var peekActions: [PeekAction] = []
-    /// Сколько времени открыты сессии каждой цели. Пишет движок.
+    /// How long sessions of each goal were open. Written by the engine.
     @Published var timeLog = TimeLog()
     @Published var warnings: [String] = []
     @Published var tab: PanelTab = .waiting
     @Published var showAll = false
-    /// Панель раскрыта наведением: клавиатуру не берёт и сама сворачивается, когда мышь уходит.
+    /// The panel was opened by hover: it does not take the keyboard and closes when the mouse leaves.
     @Published var hoverOpened = false
-    /// Панель держит клавиатуру: работают цифры, стрелки и Esc.
+    /// The panel holds the keyboard: digits, arrows and Esc work.
     @Published var keyboardMode = false
-    /// Строка, выбранная стрелками.
+    /// The row selected with the arrows.
     @Published var selection: Int?
     @Published var layout: IslandLayout?
 
-    // Вкладка «Цели».
+    // The Goals tab.
     @Published var editing: GoalEdit?
     @Published var draft = ""
     @Published var expandedGoal: String?
     @Published var showDoneGoals = false
 
-    // Сообщение внизу панели, иногда с кнопкой «Вернуть».
+    // A message at the bottom of the panel, sometimes with an Undo button.
     @Published var toast: String?
     @Published var toastActionTitle: String?
     private var toastAction: (() -> Void)?
     private var toastSerial = 0
 
-    /// Сколько строк видно сразу. Остальные за кнопкой «ещё».
+    /// How many rows are visible at first. The rest is behind the "more" button.
     let waitingCap = 5
     let foldCap = 6
 
@@ -175,11 +175,11 @@ final class IslandModel: ObservableObject {
     var byId: [String: SessionInfo] = [:]
     var commonFolder = ""
     var peekSessionId: String?
-    /// Панель закрепили только ради поля ввода: после правки она снова сворачивается сама.
+    /// The panel was pinned only for the input field: after the edit it closes by itself again.
     private var pinnedForEdit = false
     private var lastListMove = Date.distantPast
 
-    // Действия задаёт движок; модель сама ничего не читает и не пишет.
+    // Actions are set by the engine; the model itself reads and writes nothing.
     var onModeChange: ((IslandMode) -> Void)?
     var onOpen: ((SessionInfo) -> Void)?
     var onMutate: (((inout Overlay) -> Void) -> Void)?
@@ -195,12 +195,12 @@ final class IslandModel: ObservableObject {
     var isQuiet: Bool { overlay.isQuiet(now: now) }
     var hiddenCount: Int { board.laterCount + board.closedCount }
     var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-    /// Стекло выключается своей настройкой или системной «Уменьшить прозрачность».
+    /// Glass is turned off by its own setting or by the system "Reduce transparency".
     var glass: Bool { overlay.glass && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
 
-    // MARK: данные списка
+    // MARK: list data
 
-    /// Мышь стоит над списком и недавно двигалась: человек целится в строку.
+    /// The mouse is over the list and moved recently: the person is aiming at a row.
     var listHover = false {
         didSet {
             if listHover { lastListMove = Date() }
@@ -210,7 +210,7 @@ final class IslandModel: ObservableObject {
 
     func listMoved() { lastListMove = Date() }
 
-    /// Новые данные опроса. `force`: правку сделал сам человек, список обновляем сразу.
+    /// New poll data. `force`: the person made the edit, so update the list at once.
     func setBoard(_ fresh: Board, force: Bool) {
         board = fresh
         let aiming = mode == .expanded && listHover && Date().timeIntervalSince(lastListMove) < 12
@@ -219,8 +219,8 @@ final class IslandModel: ObservableObject {
 
     func toggle() {
         if mode == .expanded, hoverOpened {
-            // Панель открылась от наведения, а человек кликнул или нажал клавишу:
-            // закрепляем её и отдаём ей клавиатуру, а не прячем из-под руки.
+            // The panel was opened by hover, and the person clicked or pressed a key:
+            // pin it and give it the keyboard instead of pulling it away.
             hoverOpened = false
             onPin?()
             return
@@ -251,17 +251,17 @@ final class IslandModel: ObservableObject {
         tab == .goals ? overlay.openGoals.count : sessions(in: tab).count
     }
 
-    /// Сессии открытой вкладки. На вкладке «Цели» список пуст, и клавиши сессий ничего не открывают.
+    /// Sessions of the open tab. On the Goals tab the list is empty and session keys open nothing.
     var currentList: [SessionInfo] { sessions(in: tab) }
 
-    /// Строки, которые сейчас видны в списке.
+    /// Rows currently visible in the list.
     var visibleList: [SessionInfo] {
         let all = currentList
         let cap = tab == .waiting ? waitingCap : foldCap
         return showAll ? all : Array(all.prefix(cap))
     }
 
-    // MARK: клавиатура
+    // MARK: keyboard
 
     func moveSelection(_ delta: Int) {
         let count = tab == .goals ? overlay.openGoals.count : currentList.count
@@ -271,7 +271,7 @@ final class IslandModel: ObservableObject {
         selection = next
     }
 
-    /// Enter: открыть выбранную сессию (если выбора нет, верхнюю) или развернуть выбранную цель.
+    /// Enter: open the selected session (or the top one if none is selected) or expand the selected goal.
     func openSelected() {
         if tab == .goals {
             let open = overlay.openGoals
@@ -284,7 +284,7 @@ final class IslandModel: ObservableObject {
         open(all[i])
     }
 
-    /// Цифра: открыть строку с этим номером.
+    /// A digit: open the row with this number.
     func openIndex(_ i: Int) {
         guard tab.isSessions else { return }
         let rows = visibleList
@@ -309,12 +309,12 @@ final class IslandModel: ObservableObject {
 
     func goal(of s: SessionInfo) -> String? { overlay.goal(for: s, byId: byId) }
 
-    /// Цвет цели закреплён за ней: одну и ту же цель глаз узнаёт везде и после перестановок.
+    /// The color belongs to the goal: the eye finds the same goal everywhere, even after reordering.
     func goalColor(_ name: String) -> Color {
         Palette.goal(overlay.colorIndex(of: name))
     }
 
-    /// Где живёт сессия, если не во вкладке приложения, и папка, если она необычная.
+    /// Where the session lives, if not in an app tab, and its folder, if it is an unusual one.
     func placeTag(for s: SessionInfo) -> String? {
         var parts: [String] = []
         switch s.place {
@@ -326,7 +326,7 @@ final class IslandModel: ObservableObject {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    // MARK: действия с сессиями
+    // MARK: session actions
 
     func open(_ s: SessionInfo) { onOpen?(s) }
 
@@ -386,7 +386,7 @@ final class IslandModel: ObservableObject {
         flash(minutes.map { L("Тихо \($0) минут: события не всплывают", "Quiet for \($0) minutes: nothing pops up") } ?? L("Тихий режим выключен", "Quiet mode is off"))
     }
 
-    // MARK: фокус по цели и сводка
+    // MARK: goal focus and status page
 
     static var timeHint: String {
         L("Время, когда открыта вкладка сессии этой цели в приложении Claude. Терминал пульт не видит",
@@ -410,7 +410,7 @@ final class IslandModel: ObservableObject {
         }
     }
 
-    /// Последняя открытая сессия цели: туда ведёт «Вернуться».
+    /// The last opened session of the goal: this is where "Go back" leads.
     func lastSession(of goal: String) -> SessionInfo? {
         board.all.filter { $0.appId != nil && self.goal(of: $0) == goal }
             .max { ($0.lastFocused ?? .distantPast) < ($1.lastFocused ?? .distantPast) }
@@ -428,9 +428,9 @@ final class IslandModel: ObservableObject {
         flash(L("Сводка скопирована", "Summary copied"))
     }
 
-    // MARK: сообщение внизу
+    // MARK: message at the bottom
 
-    /// Сообщение на несколько секунд. С кнопкой висит дольше: до неё надо успеть дойти мышью.
+    /// A message for a few seconds. With a button it stays longer: the mouse needs time to get there.
     func flash(_ text: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         toastSerial += 1
         let serial = toastSerial
@@ -456,14 +456,14 @@ final class IslandModel: ObservableObject {
         toastAction = nil
     }
 
-    // MARK: цели и задачи
+    // MARK: goals and tasks
 
     func toggleGoal(_ name: String) {
         if editing != nil { endEdit() }
         expandedGoal = (expandedGoal == name) ? nil : name
     }
 
-    /// Открывает поле ввода. Панель при этом берёт клавиатуру, даже если раскрылась от наведения.
+    /// Opens the input field. The panel takes the keyboard even if it was opened by hover.
     func beginEdit(_ edit: GoalEdit) {
         guard mode == .expanded else { return }
         switch edit {
@@ -486,7 +486,7 @@ final class IslandModel: ObservableObject {
         onPin?()
     }
 
-    /// Enter в поле. Новая цель и новая задача оставляют поле открытым: можно писать следующую.
+    /// Enter in the field. A new goal or task keeps the field open, so you can type the next one.
     func commitEdit() {
         guard let edit = editing else { return }
         let text = draft
@@ -512,7 +512,7 @@ final class IslandModel: ObservableObject {
         }
     }
 
-    /// Esc в поле или конец правки: поле закрывается, недописанное пропадает.
+    /// Esc in the field or the end of an edit: the field closes, unfinished text is dropped.
     func endEdit() {
         editing = nil
         draft = ""
@@ -581,16 +581,16 @@ final class IslandModel: ObservableObject {
         }
     }
 
-    /// Добавление из окна карты: там своё поле.
+    /// Adding from the map window: it has its own field.
     func addGoal(_ name: String) {
         var result = GoalEditResult.ok
         mutate { result = $0.addGoal(name) }
         _ = report(result)
     }
 
-    // MARK: карта по целям
+    // MARK: goal map
 
-    /// Все цели со счётчиками: открытые в своём порядке, закрытые, куча «Без цели».
+    /// All goals with counters: open ones in their own order, done ones, the "no goal" pile.
     func goalColumns() -> [GoalColumn] {
         let weekAgo = now.addingTimeInterval(-7 * 86400)
         var columns: [String: GoalColumn] = [:]
@@ -633,7 +633,7 @@ final class IslandModel: ObservableObject {
         Dictionary(goalColumns().map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
-    // MARK: время
+    // MARK: time
 
     static var clock: DateFormatter { formatter(ru: "HH:mm", en: "HH:mm") }
     static var dayClock: DateFormatter { formatter(ru: "d MMM, HH:mm", en: "MMM d, HH:mm") }
@@ -650,7 +650,7 @@ final class IslandModel: ObservableObject {
         return f
     }
 
-    /// Варианты для пометки «потом».
+    /// Options for the "later" mark.
     static func laterOptions(now: Date = Date()) -> [(String, Date)] {
         let cal = Calendar.current
         let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now

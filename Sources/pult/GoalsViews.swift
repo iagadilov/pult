@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import PultCore
 
-// Вкладка «Цели»: список целей с галочками, внутри каждой задачи и её сессии.
+// The Goals tab: goals with checkboxes, each with its tasks and sessions inside.
 
 struct GoalsView: View {
     @ObservedObject var model: IslandModel
@@ -55,7 +55,7 @@ struct GoalsView: View {
                                 GoalBody(model: model, name: name, stat: stats[name])
                             }
                         }
-                        // Поле стоит там, где новая цель появится: сразу под открытыми целями.
+                        // The field sits where the new goal will appear: right under the open goals.
                         if model.editing == .newGoal {
                             EditRow(model: model, placeholder: L("Новая цель", "New goal"), lead: AnyView(
                                 Circle().strokeBorder(Palette.faint, lineWidth: 1.6).frame(width: 15, height: 15)
@@ -90,7 +90,7 @@ struct GoalsView: View {
 
     private static let newGoalField = "pult.new-goal-field"
 
-    /// Докручивает список до поля новой цели: при длинном списке оно ниже видимой части.
+    /// Scrolls to the new goal field: in a long list it is below the visible part.
     private func showNewGoalField(_ proxy: ScrollViewProxy) {
         guard model.editing == .newGoal else { return }
         DispatchQueue.main.async { proxy.scrollTo(Self.newGoalField, anchor: .bottom) }
@@ -104,7 +104,7 @@ struct GoalsView: View {
     }
 }
 
-/// Строка цели: галочка, название, счётчики её сессий, сколько задач сделано.
+/// A goal row: checkbox, name, counters of its sessions, how many tasks are done.
 struct GoalRow: View {
     @ObservedObject var model: IslandModel
     let name: String
@@ -168,7 +168,7 @@ struct GoalRow: View {
             )
             .contentShape(Rectangle())
             .onTapGesture { model.toggleGoal(name) }
-            // Кнопки ложатся поверх правого края: полоска задач и стрелка под ними не сдвигаются.
+            // Buttons lie over the right edge: the task bar and the arrow under them do not move.
             .overlay(alignment: .trailing) {
                 if hovering {
                     HoverActions {
@@ -223,7 +223,7 @@ struct GoalRow: View {
     }
 }
 
-/// Раскрытая цель: задачи, поле новой задачи и сессии, которые на неё работают.
+/// An expanded goal: tasks, the new task field and the sessions that work for it.
 struct GoalBody: View {
     @ObservedObject var model: IslandModel
     let name: String
@@ -276,7 +276,7 @@ struct GoalBody: View {
         .padding(.leading, 23)
         .padding(.bottom, 6)
         .overlay(alignment: .leading) {
-            // Вертикальная нить цвета цели: видно, что строки ниже относятся к ней.
+            // A vertical thread in the goal color: shows that the rows below belong to it.
             RoundedRectangle(cornerRadius: 1).fill(color.opacity(0.35))
                 .frame(width: 2)
                 .padding(.leading, 14.5)
@@ -344,7 +344,7 @@ struct AddTaskRow: View {
     }
 }
 
-/// Сессия внутри цели: короткая строка, клик открывает.
+/// A session inside a goal: a short row, click to open.
 struct GoalSessionRow: View {
     @ObservedObject var model: IslandModel
     let session: SessionInfo
@@ -422,9 +422,9 @@ struct DoneGoalRow: View {
     }
 }
 
-// MARK: детали
+// MARK: details
 
-/// Круглая галочка цели. При наведении показывает, что будет по клику.
+/// Round checkbox of a goal. On hover it shows what a click will do.
 struct CheckCircle: View {
     var color: Color
     var done: Bool
@@ -453,7 +453,7 @@ struct CheckCircle: View {
     }
 }
 
-/// Квадратная галочка задачи.
+/// Square checkbox of a task.
 struct CheckSquare: View {
     var color: Color
     var done: Bool
@@ -473,7 +473,7 @@ struct CheckSquare: View {
     }
 }
 
-/// Маленький счётчик сессий цели. Нули не показываем.
+/// A small counter of the goal's sessions. Zeros are hidden.
 struct MiniCount: View {
     var value: Int
     var color: Color
@@ -494,7 +494,7 @@ struct MiniCount: View {
     }
 }
 
-/// Сколько задач сделано: полоска и «2/5».
+/// How many tasks are done: a bar and "2/5".
 struct TaskMeter: View {
     var done: Int
     var total: Int
@@ -518,7 +518,7 @@ struct TaskMeter: View {
     }
 }
 
-/// Строка с полем ввода. В панели она всегда одна.
+/// A row with an input field. The panel never has more than one.
 struct EditRow: View {
     @ObservedObject var model: IslandModel
     var placeholder: String
@@ -548,8 +548,8 @@ struct EditRow: View {
     }
 }
 
-/// Поле ввода на AppKit: в окне, которое не активирует приложение, им проще управлять напрямую.
-/// Enter сохраняет, Esc отменяет, фокус ставится сам.
+/// An AppKit text field: in a window that does not activate the app it is easier to control directly.
+/// Enter saves, Esc cancels, focus is set automatically.
 struct PanelTextField: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
@@ -586,7 +586,7 @@ struct PanelTextField: NSViewRepresentable {
         context.coordinator.parent = self
         if field.stringValue != text {
             field.stringValue = text
-            // Поле в работе: текст живёт в редакторе поля, обновляем и его.
+            // The field is being edited: its text lives in the field editor, so update that too.
             if let editor = field.currentEditor(), editor.string != text { editor.string = text }
         }
     }
@@ -611,13 +611,13 @@ struct PanelTextField: NSViewRepresentable {
                 parent.onCancel()
                 return true
             case #selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:)):
-                return true   // Tab не уводит фокус из единственного поля
+                return true   // Tab does not move focus away from the only field
             default:
                 return false
             }
         }
 
-        /// Ставит курсор в поле. Окно берёт клавиатуру в тот же момент, поэтому пробуем несколько раз.
+        /// Puts the cursor into the field. The window takes the keyboard at the same moment, so try a few times.
         func focus(_ field: NSTextField, tries: Int) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self, weak field] in
                 guard let self, let field else { return }

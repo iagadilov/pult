@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// Где на экране чёлка. Все прямоугольники в глобальных координатах AppKit
-/// (начало слева внизу, ось Y вверх).
+/// Where the notch is on the screen. All rectangles are in global AppKit coordinates
+/// (origin at the bottom left, Y axis up).
 public struct NotchGeometry: Equatable {
     public var screenFrame: CGRect
     public var notch: CGRect
@@ -13,10 +13,10 @@ public struct NotchGeometry: Equatable {
         self.hasNotch = hasNotch
     }
 
-    /// Считает чёлку по размерам свободных зон слева и справа от неё.
-    /// Берём только ширины и высоту безопасной полосы: так расчёт не зависит
-    /// от того, в каких координатах система отдаёт сами зоны.
-    /// У экрана без чёлки рисуем «ложную» чёлку по центру под строку меню.
+    /// Computes the notch from the free areas to the left and right of it.
+    /// Only widths and the height of the safe area are used, so the result does not depend
+    /// on the coordinate system in which the areas themselves are reported.
+    /// On a screen without a notch, draw a fake one in the middle, as tall as the menu bar.
     public static func make(
         screenFrame: CGRect,
         safeTop: CGFloat,
@@ -48,12 +48,12 @@ public struct NotchGeometry: Equatable {
 }
 
 public enum IslandMode: String, Codable, CaseIterable {
-    case collapsed   // чёлка и два «ушка» со счётчиками
-    case peek        // на несколько секунд выезжает одна строка события
-    case expanded    // раскрытая панель
+    case collapsed   // the notch and two "ears" with counters
+    case peek        // one event line slides out for a few seconds
+    case expanded    // the open panel
 }
 
-/// Размеры островка, которые можно менять в одном месте.
+/// Island sizes, all in one place.
 public struct IslandMetrics: Equatable {
     public var earWidth: CGFloat = 46
     public var peekWidth: CGFloat = 520
@@ -64,17 +64,17 @@ public struct IslandMetrics: Equatable {
     public init() {}
 }
 
-/// Рамка окна и места содержимого внутри него.
-/// Локальные прямоугольники даны от левого верхнего угла окна, ось Y вниз
-/// (так раскладывает SwiftUI).
+/// The window frame and the places for content inside it.
+/// Local rectangles start at the top left corner of the window, Y axis down
+/// (the way SwiftUI lays things out).
 public struct IslandLayout: Equatable {
-    public var panel: CGRect        // глобальная рамка окна
-    public var notchLocal: CGRect   // под этим местом физическая чёлка, тут пусто
-    public var leftEar: CGRect      // счётчик «ждут»
-    public var rightEar: CGRect     // счётчик «работают»
-    public var body: CGRect         // всё, что ниже чёлки (строка события или панель)
+    public var panel: CGRect        // global window frame
+    public var notchLocal: CGRect   // the physical notch covers this place, nothing is drawn here
+    public var leftEar: CGRect      // the "waiting" counter
+    public var rightEar: CGRect     // the "running" counter
+    public var body: CGRect         // everything below the notch (the event line or the panel)
 
-    /// Все места, где что-то рисуется. Ни одно не должно заходить под чёлку.
+    /// All places where something is drawn. None of them may go under the notch.
     public var contentRects: [CGRect] { [leftEar, rightEar, body].filter { !$0.isEmpty } }
 }
 
@@ -101,7 +101,7 @@ public func islandLayout(
         extra = m.expandedExtraHeight
     }
 
-    // Окно держим по центру чёлки, но не даём уйти за края экрана.
+    // The window stays centered on the notch but never leaves the screen.
     var x = g.notch.midX - width / 2
     x = max(g.screenFrame.minX, min(x, g.screenFrame.maxX - width))
     let height = notchH + extra

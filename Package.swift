@@ -5,9 +5,9 @@ let package = Package(
     name: "session-pult",
     platforms: [.macOS(.v14)],
     targets: [
-        // Сбор данных и правила. Без интерфейса, покрыт тестами.
+        // Data collection and rules. No UI, covered by tests.
         .target(name: "PultCore"),
-        // Приложение-островок и команды --dump / --snapshot.
+        // The notch app and the --dump / --snapshot commands.
         .executableTarget(name: "pult", dependencies: ["PultCore"]),
         .testTarget(name: "PultCoreTests", dependencies: ["PultCore"]),
     ]
