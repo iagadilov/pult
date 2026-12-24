@@ -356,7 +356,6 @@ final class Engine {
             "timeToday": model.timeLog.total(on: Date()).rounded(),
             "nudges": nudges,
             "lastOpen": opener.last,
-            "openMethods": Dictionary(grouping: snapshot.sessions.filter { $0.place != .app }, by: opener.plannedMethod).mapValues(\.count),
             "editing": model.editing != nil,
             "draft": model.draft.count,
             "expandedGoal": model.expandedGoal != nil,
@@ -389,7 +388,11 @@ final class Engine {
             payload["screen"] = Health.rect(g.screenFrame)
         }
         // Mouse position and the front app are needed for debugging only, otherwise they are not recorded.
-        if !debugAllowed {
+        if debugAllowed {
+            // Reads one variable from the environment of every terminal session, so never on ordinary polls.
+            payload["openMethods"] = Dictionary(
+                grouping: snapshot.sessions.filter { $0.place != .app }, by: opener.plannedMethod).mapValues(\.count)
+        } else {
             for key in ["mouse", "frontApp", "keyReturnTarget", "lastOutsideClick"] { payload[key] = nil }
             var opened = opener.last
             opened["front"] = nil

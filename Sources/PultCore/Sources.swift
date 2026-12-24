@@ -129,7 +129,7 @@ public final class LiveSources {
         var agents: [AgentRow]?
         if let claudePath {
             agents = ClaudeCLI.agents(claudePath: claudePath)
-            if agents == nil { warnings.append(L("claude agents --json не ответил", "claude agents --json did not respond")) }
+            if agents == nil { warnings.append(L("claude agents --json не ответил или поменял формат", "claude agents --json did not respond or changed its format")) }
         } else {
             warnings.append(L("программа claude не найдена", "claude was not found"))
         }

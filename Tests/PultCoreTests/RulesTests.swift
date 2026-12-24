@@ -245,8 +245,11 @@ final class RulesTests: XCTestCase {
     }
 
     func testParsersSurviveGarbage() {
-        XCTAssertTrue(AgentRow.parse(Data("not json".utf8)).isEmpty)
-        XCTAssertTrue(AgentRow.parse(Data("{\"a\":1}".utf8)).isEmpty)
+        XCTAssertNil(AgentRow.parse(Data("not json".utf8)))
+        XCTAssertNil(AgentRow.parse(Data("{\"a\":1}".utf8)))
+        XCTAssertNil(AgentRow.parse(Data("[1, 2]".utf8)))
+        XCTAssertEqual(AgentRow.parse(Data("[]".utf8))?.count, 0)          // no sessions is not a failure
+        XCTAssertEqual(AgentRow.parse(Data("[1, {\"pid\": 7}]".utf8))?.map(\.pid), [7])
         XCTAssertNil(AppRecord.parse(["title": "без номера"]))
         XCTAssertNil(RegistryRecord.parse(["sessionId": "x"]))
         let odd = AppRecord.parse([

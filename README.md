@@ -68,12 +68,15 @@ It only reads these files and never writes to them:
 - `~/.claude/projects/*/<id>.jsonl`, for the text of the question
 - `~/Library/Application Support/Claude/claude-code-sessions/`
 
-To jump to a Warp tab it reads one variable, `WARP_FOCUS_URL`, from the environment of the session process.
+When you click a terminal session, Pult reads one variable, `WARP_FOCUS_URL`, from the environment of that process
+to find its Warp tab. It does not look there at any other time.
 For Terminal and iTerm2 macOS asks once whether Pult may control the terminal.
 Your goals, marks and time log live in `~/.session-pult/`, next to `health.json`, a small status file for troubleshooting.
 
 ## Limits
 
+- Jumping to a terminal tab and attaching to a background session is new. The logic has tests, but it has not been
+  tried by hand in every terminal. If a click opens the wrong place, please open an issue.
 - The app files are an internal format and may change. Pult then shows a warning instead of crashing.
 - Time per goal counts Claude app tabs only. Terminals do not say which tab is open.
 - In terminals other than Warp, Terminal and iTerm2 a click brings the app forward but does not pick the tab.

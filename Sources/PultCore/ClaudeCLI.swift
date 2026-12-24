@@ -27,9 +27,12 @@ public struct AgentRow: Equatable {
     public var isWaiting: Bool { status == "waiting" || (status == nil && state == "blocked") }
     public var isBusy: Bool { status == "busy" }
 
-    /// Parses the command output. Unknown and broken rows are skipped, never fatal.
-    public static func parse(_ data: Data) -> [AgentRow] {
-        guard let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+    /// Parses the command output. Broken rows are skipped, never fatal.
+    /// nil: this is not the list we know, so the format has probably changed. An empty list is a valid answer.
+    public static func parse(_ data: Data) -> [AgentRow]? {
+        guard let list = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return nil }
+        let raw = list.compactMap { $0 as? [String: Any] }
+        if raw.isEmpty, !list.isEmpty { return nil }
         return raw.map { d in
             AgentRow(
                 pid: JSONValue.int(d["pid"]),
