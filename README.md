@@ -70,7 +70,8 @@ It only reads these files and never writes to them:
 - `~/Library/Application Support/Claude/claude-code-sessions/`
 
 When you click a terminal session, Pult reads one variable, `WARP_FOCUS_URL`, from the environment of that process
-to find its Warp tab. It does not look there at any other time.
+to find its Warp tab. It does not look there at any other time,
+unless you create `~/.session-pult/debug` yourself: then every poll does it, to fill the troubleshooting file.
 For Terminal and iTerm2 macOS asks once whether Pult may control the terminal.
 Your goals, marks and time log live in `~/.session-pult/`, next to `health.json`, a small status file for troubleshooting.
 
