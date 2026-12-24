@@ -1,0 +1,52 @@
+name: Check
+
+on:
+  push:
+    branches: [main, ci]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promises:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: No network, no packages, no new processes
+        run: ./scripts/check-promises.sh
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build --build-tests
+      - run: swift test --skip-build
+      - name: Self-test
+        run: |
+          .build/debug/pult --selftest --lang en
+          .build/debug/pult --selftest --lang ru
+      - name: Draw every view
+        run: .build/debug/pult --snapshot shots --lang en
+      - name: Build the app
+        run: ./scripts/make-app.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
+          retention-days: 7
