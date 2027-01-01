@@ -7,6 +7,10 @@ public enum Lang: String, Codable, CaseIterable {
     /// What the person chose. `auto` follows the system language.
     public static var chosen: Lang = .auto
 
+    public static func resolve(arguments: [String], saved: Lang) -> Lang {
+        return saved
+    }
+
     public static var isRussian: Bool {
         switch chosen {
         case .ru: return true

@@ -28,7 +28,7 @@ if arguments.contains("--dump") {
 // pult --summary: the same status page as in the panel, as plain text. Changes nothing.
 if arguments.contains("--summary") {
     let overlay = OverlayStore(url: PultPaths.state).load()
-    Lang.chosen = overlay.language
+    Lang.chosen = Lang.resolve(arguments: arguments, saved: overlay.language)
     let snapshot = buildSnapshot(LiveSources().load())
     let time = (try? Data(contentsOf: PultPaths.time)).flatMap(TimeLog.decode) ?? TimeLog()
     let now = Date()
